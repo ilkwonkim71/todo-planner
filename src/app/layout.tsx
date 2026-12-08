@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+import { UserMenu } from "@/components/auth/UserMenu";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -47,6 +49,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 </li>
               ))}
             </ul>
+            <div className="ml-auto">
+              <Suspense fallback={null}>
+                <UserMenu />
+              </Suspense>
+            </div>
           </nav>
         </header>
         <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-8">{children}</main>

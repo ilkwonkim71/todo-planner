@@ -1,3 +1,4 @@
+import { requireUserId } from "@/lib/auth/session";
 import { connectDB } from "@/lib/db";
 import { Goal } from "@/models/Goal";
 import { WeeklyObjective } from "@/models/WeeklyObjective";
@@ -20,17 +21,18 @@ export type WeekView = {
 };
 
 export async function getWeekView(weekStart: string): Promise<WeekView> {
+  const userId = await requireUserId();
   await connectDB();
-  const plan = await WeeklyPlan.findOne({ weekStart }).lean();
+  const plan = await WeeklyPlan.findOne({ userId, weekStart }).lean();
   if (!plan) return { weekStart, exists: false, memo: "", retrospective: "", objectives: [] };
 
-  const objectives = await WeeklyObjective.find({ weeklyPlanId: plan._id })
+  const objectives = await WeeklyObjective.find({ userId, weeklyPlanId: plan._id })
     .sort({ order: 1, createdAt: 1 })
     .lean();
 
   const goalIds = objectives.flatMap((o) => (o.goalId ? [o.goalId] : []));
   const goals = goalIds.length
-    ? await Goal.find({ _id: { $in: goalIds } }, { title: 1, year: 1 }).lean()
+    ? await Goal.find({ userId, _id: { $in: goalIds } }, { title: 1, year: 1 }).lean()
     : [];
   const goalById = new Map(goals.map((g) => [g._id.toString(), g]));
 

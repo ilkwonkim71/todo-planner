@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { Types } from "mongoose";
 import { z } from "zod";
 import { SAVE_FAILED_MESSAGE, type ActionResult } from "@/lib/action-state";
+import { requireUserId } from "@/lib/auth/session";
 import { connectDB } from "@/lib/db";
 import { goalInputFromFormData, goalInputSchema, objectIdSchema, type GoalInput } from "@/lib/schemas/goal";
 import { GOAL_HORIZONS, type GoalHorizon } from "@/lib/task-constants";
@@ -28,23 +30,24 @@ function revalidateGoalViews() {
  * 목표 종류에 맞게 저장할 값을 만든다. 3년 목표는 상위 목표를 갖지 않는다.
  * 1년 목표의 상위 목표는 실제 있는 3년 목표여야 한다. 아니면 오류 메시지를 돌려준다.
  */
-async function toGoalFields(horizon: GoalHorizon, input: GoalInput) {
+async function toGoalFields(horizon: GoalHorizon, input: GoalInput, userId: Types.ObjectId) {
   if (horizon === "3y" || !input.parentGoalId) return { fields: { ...input, parentGoalId: null } };
-  const parentExists = await Goal.exists({ _id: input.parentGoalId, horizon: "3y" });
+  const parentExists = await Goal.exists({ _id: input.parentGoalId, horizon: "3y", userId });
   if (!parentExists) return { error: "연결하려는 3년 목표를 찾을 수 없습니다." };
   return { fields: input };
 }
 
 export async function createGoal(horizon: GoalHorizon, formData: FormData): Promise<ActionResult> {
+  const userId = await requireUserId();
   if (!GOAL_HORIZONS.includes(horizon)) return { ok: false, message: "잘못된 목표 종류입니다." };
   const parsed = goalInputSchema.safeParse(goalInputFromFormData(formData));
   if (!parsed.success) return invalid(parsed.error);
 
   try {
     await connectDB();
-    const { fields, error } = await toGoalFields(horizon, parsed.data);
+    const { fields, error } = await toGoalFields(horizon, parsed.data, userId);
     if (error) return { ok: false, message: error };
-    await Goal.create({ ...fields, horizon });
+    await Goal.create({ ...fields, horizon, userId });
   } catch (error) {
     console.error("createGoal failed", error);
     return { ok: false, message: SAVE_FAILED_MESSAGE };
@@ -55,6 +58,7 @@ export async function createGoal(horizon: GoalHorizon, formData: FormData): Prom
 }
 
 export async function updateGoal(id: string, formData: FormData): Promise<ActionResult> {
+  const userId = await requireUserId();
   const idResult = objectIdSchema.safeParse(id);
   if (!idResult.success) return { ok: false, message: "잘못된 목표입니다." };
 
@@ -66,12 +70,12 @@ export async function updateGoal(id: string, formData: FormData): Promise<Action
 
   try {
     await connectDB();
-    const goal = await Goal.findById(idResult.data, { horizon: 1 }).lean();
+    const goal = await Goal.findOne({ _id: idResult.data, userId }, { horizon: 1 }).lean();
     if (!goal) return { ok: false, message: NOT_FOUND };
 
-    const { fields, error } = await toGoalFields(goal.horizon, parsed.data);
+    const { fields, error } = await toGoalFields(goal.horizon, parsed.data, userId);
     if (error) return { ok: false, message: error };
-    await Goal.updateOne({ _id: idResult.data }, { $set: fields }, { runValidators: true });
+    await Goal.updateOne({ _id: idResult.data, userId }, { $set: fields }, { runValidators: true });
   } catch (error) {
     console.error("updateGoal failed", error);
     return { ok: false, message: SAVE_FAILED_MESSAGE };
@@ -85,17 +89,18 @@ export async function updateGoal(id: string, formData: FormData): Promise<Action
  * 목표를 삭제한다. 이 목표를 가리키던 주간 목표와 하위 목표는 지우지 않고 연결만 푼다.
  */
 export async function deleteGoal(id: string): Promise<ActionResult> {
+  const userId = await requireUserId();
   const idResult = objectIdSchema.safeParse(id);
   if (!idResult.success) return { ok: false, message: "잘못된 목표입니다." };
 
   try {
     await connectDB();
-    const deleted = await Goal.findByIdAndDelete(idResult.data);
+    const deleted = await Goal.findOneAndDelete({ _id: idResult.data, userId });
     if (!deleted) return { ok: false, message: NOT_FOUND };
 
     await Promise.all([
-      WeeklyObjective.updateMany({ goalId: idResult.data }, { $set: { goalId: null } }),
-      Goal.updateMany({ parentGoalId: idResult.data }, { $set: { parentGoalId: null } }),
+      WeeklyObjective.updateMany({ userId, goalId: idResult.data }, { $set: { goalId: null } }),
+      Goal.updateMany({ userId, parentGoalId: idResult.data }, { $set: { parentGoalId: null } }),
     ]);
   } catch (error) {
     console.error("deleteGoal failed", error);

@@ -5,7 +5,8 @@ export const MAX_OBJECTIVES_PER_WEEK = 5;
 
 const weeklyObjectiveSchema = new Schema(
   {
-    weeklyPlanId: { type: Schema.Types.ObjectId, ref: "WeeklyPlan", required: true },
+    // 소유자. 로그인한 사용자 본인의 데이터만 조회·수정한다.
+    userId: { type: Schema.Types.ObjectId, ref: "User", required: true },    weeklyPlanId: { type: Schema.Types.ObjectId, ref: "WeeklyPlan", required: true },
     // 연결된 1년 목표. 목표가 삭제되면 null로 풀린다.
     goalId: { type: Schema.Types.ObjectId, ref: "Goal", default: null },
     title: { type: String, required: true, trim: true, maxlength: 200 },
@@ -15,6 +16,7 @@ const weeklyObjectiveSchema = new Schema(
 );
 
 weeklyObjectiveSchema.index({ weeklyPlanId: 1, order: 1 });
+weeklyObjectiveSchema.index({ userId: 1, goalId: 1 });
 
 export type WeeklyObjectiveDoc = InferSchemaType<typeof weeklyObjectiveSchema>;
 

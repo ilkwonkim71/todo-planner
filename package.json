@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "migrate:assign-user": "node --env-file=.env.local scripts/migrate-assign-user.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

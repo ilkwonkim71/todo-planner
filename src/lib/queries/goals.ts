@@ -1,4 +1,5 @@
 import type { Types } from "mongoose";
+import { requireUserId } from "@/lib/auth/session";
 import { connectDB } from "@/lib/db";
 import type { ProgressCount } from "@/lib/progress";
 import type { GoalHorizon } from "@/lib/task-constants";
@@ -19,8 +20,9 @@ export type GoalView = {
 };
 
 async function listGoals(horizon: GoalHorizon): Promise<GoalView[]> {
+  const userId = await requireUserId();
   await connectDB();
-  const docs = await Goal.find({ horizon }).sort({ year: -1, createdAt: 1 }).lean();
+  const docs = await Goal.find({ userId, horizon }).sort({ year: -1, createdAt: 1 }).lean();
   return docs.map((doc) => ({
     id: doc._id.toString(),
     title: doc.title,
@@ -46,12 +48,13 @@ export function listThreeYearGoals() {
  * 반환: 1년 목표 id → { total, done }
  */
 export async function getYearGoalProgress(): Promise<Record<string, ProgressCount>> {
+  const userId = await requireUserId();
   await connectDB();
-  const objectives = await WeeklyObjective.find({ goalId: { $ne: null } }, { goalId: 1 }).lean();
+  const objectives = await WeeklyObjective.find({ userId, goalId: { $ne: null } }, { goalId: 1 }).lean();
   if (objectives.length === 0) return {};
 
   const rows = await Task.aggregate<{ _id: Types.ObjectId; total: number; done: number }>([
-    { $match: { weeklyObjectiveId: { $in: objectives.map((o) => o._id) } } },
+    { $match: { userId, weeklyObjectiveId: { $in: objectives.map((o) => o._id) } } },
     {
       $group: {
         _id: "$weeklyObjectiveId",

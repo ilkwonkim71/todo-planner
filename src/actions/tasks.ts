@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { Types } from "mongoose";
 import { z } from "zod";
 import { SAVE_FAILED_MESSAGE, type ActionResult } from "@/lib/action-state";
+import { requireUserId } from "@/lib/auth/session";
 import { connectDB } from "@/lib/db";
 import { objectIdSchema } from "@/lib/schemas/goal";
 import { moveTaskSchema, taskInputFromFormData, taskInputSchema, type MoveTaskInput } from "@/lib/schemas/task";
@@ -32,6 +33,7 @@ async function objectiveBelongsTo(objectiveId: string | null, weeklyPlanId: Type
 }
 
 export async function createTask(weekStart: string, formData: FormData): Promise<ActionResult> {
+  const userId = await requireUserId();
   const week = weekStartSchema.safeParse(weekStart);
   if (!week.success) return { ok: false, message: "잘못된 주입니다." };
   const parsed = taskInputSchema.safeParse(taskInputFromFormData(formData));
@@ -40,8 +42,8 @@ export async function createTask(weekStart: string, formData: FormData): Promise
   try {
     await connectDB();
     const plan = await WeeklyPlan.findOneAndUpdate(
-      { weekStart: week.data },
-      { $setOnInsert: { weekStart: week.data } },
+      { userId, weekStart: week.data },
+      { $setOnInsert: { userId, weekStart: week.data } },
       { upsert: true, new: true },
     );
     if (!(await objectiveBelongsTo(parsed.data.weeklyObjectiveId, plan._id))) {
@@ -54,7 +56,7 @@ export async function createTask(weekStart: string, formData: FormData): Promise
       .select({ order: 1 })
       .lean();
 
-    await Task.create({ ...parsed.data, weeklyPlanId: plan._id, status: "todo", order: (last?.order ?? -1) + 1 });
+    await Task.create({ ...parsed.data, userId, weeklyPlanId: plan._id, status: "todo", order: (last?.order ?? -1) + 1 });
   } catch (error) {
     console.error("createTask failed", error);
     return { ok: false, message: SAVE_FAILED_MESSAGE };
@@ -65,6 +67,7 @@ export async function createTask(weekStart: string, formData: FormData): Promise
 }
 
 export async function updateTask(id: string, formData: FormData): Promise<ActionResult> {
+  const userId = await requireUserId();
   const idResult = objectIdSchema.safeParse(id);
   if (!idResult.success) return { ok: false, message: "잘못된 할 일입니다." };
   const parsed = taskInputSchema.safeParse(taskInputFromFormData(formData));
@@ -72,12 +75,12 @@ export async function updateTask(id: string, formData: FormData): Promise<Action
 
   try {
     await connectDB();
-    const task = await Task.findById(idResult.data, { weeklyPlanId: 1 }).lean();
+    const task = await Task.findOne({ _id: idResult.data, userId }, { weeklyPlanId: 1 }).lean();
     if (!task) return { ok: false, message: NOT_FOUND };
     if (!(await objectiveBelongsTo(parsed.data.weeklyObjectiveId, task.weeklyPlanId))) {
       return { ok: false, message: OBJECTIVE_MISMATCH };
     }
-    await Task.updateOne({ _id: idResult.data }, { $set: parsed.data }, { runValidators: true });
+    await Task.updateOne({ _id: idResult.data, userId }, { $set: parsed.data }, { runValidators: true });
   } catch (error) {
     console.error("updateTask failed", error);
     return { ok: false, message: SAVE_FAILED_MESSAGE };
@@ -88,12 +91,13 @@ export async function updateTask(id: string, formData: FormData): Promise<Action
 }
 
 export async function deleteTask(id: string): Promise<ActionResult> {
+  const userId = await requireUserId();
   const idResult = objectIdSchema.safeParse(id);
   if (!idResult.success) return { ok: false, message: "잘못된 할 일입니다." };
 
   try {
     await connectDB();
-    const deleted = await Task.findByIdAndDelete(idResult.data);
+    const deleted = await Task.findOneAndDelete({ _id: idResult.data, userId });
     if (!deleted) return { ok: false, message: NOT_FOUND };
   } catch (error) {
     console.error("deleteTask failed", error);
@@ -109,17 +113,18 @@ export async function deleteTask(id: string): Promise<ActionResult> {
  * 옮긴 카드의 상태를 바꾸고, 대상 열의 순서를 orderedIds대로 다시 매긴다.
  */
 export async function moveTask(input: MoveTaskInput): Promise<ActionResult> {
+  const userId = await requireUserId();
   const parsed = moveTaskSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "잘못된 이동입니다. 새로고침 후 다시 시도해 주세요." };
   const { taskId, status, orderedIds } = parsed.data;
 
   try {
     await connectDB();
-    const task = await Task.findById(taskId, { weeklyPlanId: 1, status: 1 }).lean();
+    const task = await Task.findOne({ _id: taskId, userId }, { weeklyPlanId: 1, status: 1 }).lean();
     if (!task) return { ok: false, message: NOT_FOUND };
 
     // 순서에 들어온 할 일이 모두 같은 주의 것인지 확인한다.
-    const sameWeek = await Task.countDocuments({ _id: { $in: orderedIds }, weeklyPlanId: task.weeklyPlanId });
+    const sameWeek = await Task.countDocuments({ _id: { $in: orderedIds }, userId, weeklyPlanId: task.weeklyPlanId });
     if (sameWeek !== orderedIds.length) {
       return { ok: false, message: "보드가 최신 상태가 아닙니다. 새로고침 후 다시 시도해 주세요." };
     }
@@ -131,7 +136,7 @@ export async function moveTask(input: MoveTaskInput): Promise<ActionResult> {
     await Task.bulkWrite(
       orderedIds.map((id, index) => ({
         updateOne: {
-          filter: { _id: id },
+          filter: { _id: id, userId },
           update: {
             $set:
               id === taskId

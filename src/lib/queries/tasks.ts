@@ -1,3 +1,4 @@
+import { requireUserId } from "@/lib/auth/session";
 import { connectDB } from "@/lib/db";
 import type { TaskPriority, TaskStatus } from "@/lib/task-constants";
 import { Goal } from "@/models/Goal";
@@ -22,19 +23,20 @@ export type TaskView = {
 
 /** 그 주의 할 일 전체. 상태별 order 순서. */
 export async function listWeekTasks(weekStart: string): Promise<TaskView[]> {
+  const userId = await requireUserId();
   await connectDB();
-  const plan = await WeeklyPlan.findOne({ weekStart }, { _id: 1 }).lean();
+  const plan = await WeeklyPlan.findOne({ userId, weekStart }, { _id: 1 }).lean();
   if (!plan) return [];
 
-  const tasks = await Task.find({ weeklyPlanId: plan._id }).sort({ order: 1, createdAt: 1 }).lean();
+  const tasks = await Task.find({ userId, weeklyPlanId: plan._id }).sort({ order: 1, createdAt: 1 }).lean();
 
   const objectiveIds = tasks.flatMap((t) => (t.weeklyObjectiveId ? [t.weeklyObjectiveId] : []));
   const objectives = objectiveIds.length
-    ? await WeeklyObjective.find({ _id: { $in: objectiveIds } }, { title: 1, goalId: 1 }).lean()
+    ? await WeeklyObjective.find({ userId, _id: { $in: objectiveIds } }, { title: 1, goalId: 1 }).lean()
     : [];
 
   const goalIds = objectives.flatMap((o) => (o.goalId ? [o.goalId] : []));
-  const goals = goalIds.length ? await Goal.find({ _id: { $in: goalIds } }, { title: 1 }).lean() : [];
+  const goals = goalIds.length ? await Goal.find({ userId, _id: { $in: goalIds } }, { title: 1 }).lean() : [];
 
   const objectiveById = new Map(objectives.map((o) => [o._id.toString(), o]));
   const goalById = new Map(goals.map((g) => [g._id.toString(), g]));

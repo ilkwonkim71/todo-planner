@@ -5,7 +5,8 @@ export { TASK_PRIORITIES, TASK_STATUSES, type TaskPriority, type TaskStatus } fr
 
 const taskSchema = new Schema(
   {
-    title: { type: String, required: true, trim: true, maxlength: 300 },
+    // 소유자. 로그인한 사용자 본인의 데이터만 조회·수정한다.
+    userId: { type: Schema.Types.ObjectId, ref: "User", required: true },    title: { type: String, required: true, trim: true, maxlength: 300 },
     status: { type: String, enum: TASK_STATUSES, default: "todo", required: true },
     weeklyPlanId: { type: Schema.Types.ObjectId, ref: "WeeklyPlan", required: true },
     // 연결된 주간 목표. 주간 목표가 삭제되면 null로 풀린다.
@@ -25,6 +26,7 @@ const taskSchema = new Schema(
 
 taskSchema.index({ weeklyPlanId: 1, status: 1, order: 1 });
 taskSchema.index({ weeklyObjectiveId: 1 });
+taskSchema.index({ userId: 1 });
 
 export type TaskDoc = InferSchemaType<typeof taskSchema>;
 
