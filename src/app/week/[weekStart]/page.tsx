@@ -3,12 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { createWeeklyObjective } from "@/actions/weeklyPlans";
+import { WeekTasks } from "@/components/tasks/WeekTasks";
 import { MemoEditor } from "@/components/week/MemoEditor";
 import { ObjectiveForm } from "@/components/week/ObjectiveForm";
 import { ObjectiveItem } from "@/components/week/ObjectiveItem";
+import { WeekNav, weekRelativeLabel } from "@/components/week/WeekNav";
 import { listYearGoals } from "@/lib/queries/goals";
+import { listWeekTasks } from "@/lib/queries/tasks";
 import { getWeekView } from "@/lib/queries/weeklyPlans";
-import { formatWeekRange, getWeekStart, isValidWeekStart, parseWeekStart, shiftWeek } from "@/lib/week";
+import { formatWeekRange, getWeekStart, isValidWeekStart, parseWeekStart, toDayIndex } from "@/lib/week";
 import { MAX_OBJECTIVES_PER_WEEK } from "@/models/WeeklyObjective";
 
 const RECOMMENDED_MIN_OBJECTIVES = 3;
@@ -26,8 +29,13 @@ async function WeekContent({ params }: { params: PageProps<"/week/[weekStart]">[
   if (!isValidWeekStart(weekStart)) notFound();
 
   await connection();
-  const thisWeek = getWeekStart();
-  const [week, goals] = await Promise.all([getWeekView(weekStart), listYearGoals()]);
+  const now = new Date();
+  const thisWeek = getWeekStart(now);
+  const [week, goals, tasks] = await Promise.all([
+    getWeekView(weekStart),
+    listYearGoals(),
+    listWeekTasks(weekStart),
+  ]);
   const year = parseWeekStart(weekStart)!.getFullYear();
   const objectiveCount = week.objectives.length;
   const isFull = objectiveCount >= MAX_OBJECTIVES_PER_WEEK;
@@ -36,16 +44,15 @@ async function WeekContent({ params }: { params: PageProps<"/week/[weekStart]">[
     <div className="flex flex-col gap-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm text-zinc-500">
-            {weekStart === thisWeek ? "이번 주" : weekStart < thisWeek ? "지난 주" : "다가오는 주"}
-          </p>
+          <p className="text-sm text-zinc-500">{weekRelativeLabel(weekStart, thisWeek)}</p>
           <h1 className="text-2xl font-bold">{formatWeekRange(weekStart)}</h1>
         </div>
-        <nav aria-label="주 이동" className="flex gap-2 text-sm">
-          <WeekLink href={`/week/${shiftWeek(weekStart, -1)}`}>← 이전 주</WeekLink>
-          {weekStart !== thisWeek && <WeekLink href={`/week/${thisWeek}`}>이번 주</WeekLink>}
-          <WeekLink href={`/week/${shiftWeek(weekStart, 1)}`}>다음 주 →</WeekLink>
-        </nav>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href={`/board/${weekStart}`} className="text-sm underline">
+            칸반 보드로 보기
+          </Link>
+          <WeekNav basePath="/week" weekStart={weekStart} thisWeek={thisWeek} />
+        </div>
       </header>
 
       <section aria-labelledby="objectives-heading" className="flex flex-col gap-3">
@@ -97,27 +104,24 @@ async function WeekContent({ params }: { params: PageProps<"/week/[weekStart]">[
         </div>
       </section>
 
+      <section aria-labelledby="tasks-heading" className="flex flex-col gap-3">
+        <h2 id="tasks-heading" className="text-lg font-semibold">
+          요일별 할 일 <span className="text-sm font-normal text-zinc-500">{tasks.length}개</span>
+        </h2>
+        <WeekTasks
+          weekStart={weekStart}
+          tasks={tasks}
+          objectives={week.objectives}
+          todayIndex={weekStart === thisWeek ? toDayIndex(now) : null}
+        />
+      </section>
+
       <section aria-labelledby="memo-heading" className="flex flex-col gap-2">
         <h2 id="memo-heading" className="text-lg font-semibold">
           주간 메모
         </h2>
         <MemoEditor key={weekStart} weekStart={weekStart} initialMemo={week.memo} />
       </section>
-
-      <section className="rounded-lg border border-dashed border-zinc-300 p-6 text-sm text-zinc-500 dark:border-zinc-700">
-        요일별 할 일 배치는 Phase 3에서 이곳에 추가됩니다.
-      </section>
     </div>
-  );
-}
-
-function WeekLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      className="rounded-md border border-zinc-300 px-3 py-1.5 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
-    >
-      {children}
-    </Link>
   );
 }

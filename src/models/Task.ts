@@ -1,7 +1,7 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
+import { TASK_STATUSES } from "@/lib/task-constants";
+export { TASK_STATUSES, type TaskStatus } from "@/lib/task-constants";
 
-export const TASK_STATUSES = ["todo", "doing", "done"] as const;
-export type TaskStatus = (typeof TASK_STATUSES)[number];
 
 export const TASK_PRIORITIES = ["high", "medium", "low"] as const;
 export type TaskPriority = (typeof TASK_PRIORITIES)[number];

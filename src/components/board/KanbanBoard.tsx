@@ -1,0 +1,226 @@
+"use client";
+
+import { useMemo, useRef, useState, useTransition } from "react";
+import {
+  closestCorners,
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type Announcements,
+  type DragEndEvent,
+  type DragOverEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { useRouter } from "next/navigation";
+import { moveTask } from "@/actions/tasks";
+import { findColumn, moveAcross, reorderWithin, sameColumns, type Columns } from "@/lib/board";
+import type { TaskView } from "@/lib/queries/tasks";
+import { TASK_STATUS_LABELS, TASK_STATUSES, type TaskStatus } from "@/lib/task-constants";
+import { DAY_LABELS } from "@/lib/week";
+import { TaskChain } from "../tasks/TaskChain";
+import { FormError } from "../ui";
+
+function toColumns(tasks: TaskView[]): Columns {
+  const byStatus = (status: TaskStatus) =>
+    tasks
+      .filter((t) => t.status === status)
+      .sort((a, b) => a.order - b.order)
+      .map((t) => t.id);
+  return { todo: byStatus("todo"), doing: byStatus("doing"), done: byStatus("done") };
+}
+
+const COLUMN_STYLES: Record<TaskStatus, string> = {
+  todo: "border-zinc-300 dark:border-zinc-700",
+  doing: "border-blue-300 dark:border-blue-800",
+  done: "border-emerald-300 dark:border-emerald-800",
+};
+
+export function KanbanBoard({ tasks }: { tasks: TaskView[] }) {
+  // 서버 데이터가 바뀌면(저장 후 갱신) 화면 배치를 서버 기준으로 다시 맞춘다.
+  const [serverTasks, setServerTasks] = useState(tasks);
+  const [columns, setColumns] = useState(() => toColumns(tasks));
+  if (tasks !== serverTasks) {
+    setServerTasks(tasks);
+    setColumns(toColumns(tasks));
+  }
+
+  const taskById = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, startSaving] = useTransition();
+  const beforeDragRef = useRef<Columns | null>(null);
+  const router = useRouter();
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  function titleOf(id: string | number) {
+    return taskById.get(String(id))?.title ?? "할 일";
+  }
+  function columnLabelOf(id: string | number) {
+    const column = findColumn(columns, String(id));
+    return column ? TASK_STATUS_LABELS[column] : "";
+  }
+
+  const announcements: Announcements = {
+    onDragStart: ({ active }) => `"${titleOf(active.id)}"을(를) 들었습니다.`,
+    onDragOver: ({ active, over }) =>
+      over ? `"${titleOf(active.id)}"이(가) ${columnLabelOf(over.id)} 열 위에 있습니다.` : undefined,
+    onDragEnd: ({ active, over }) =>
+      over ? `"${titleOf(active.id)}"을(를) ${columnLabelOf(over.id)} 열에 놓았습니다.` : "제자리에 놓았습니다.",
+    onDragCancel: ({ active }) => `"${titleOf(active.id)}" 이동을 취소했습니다.`,
+  };
+
+  function handleDragStart({ active }: DragStartEvent) {
+    beforeDragRef.current = columns;
+    setActiveId(String(active.id));
+    setError(null);
+  }
+
+  function handleDragOver({ active, over }: DragOverEvent) {
+    if (!over) return;
+    setColumns((current) => moveAcross(current, String(active.id), String(over.id)));
+  }
+
+  function handleDragCancel() {
+    if (beforeDragRef.current) setColumns(beforeDragRef.current);
+    beforeDragRef.current = null;
+    setActiveId(null);
+  }
+
+  function handleDragEnd({ active, over }: DragEndEvent) {
+    const before = beforeDragRef.current;
+    beforeDragRef.current = null;
+    setActiveId(null);
+    if (!before) return;
+    if (!over) {
+      setColumns(before);
+      return;
+    }
+
+    const id = String(active.id);
+    const next = reorderWithin(columns, id, String(over.id));
+    setColumns(next);
+    if (sameColumns(before, next)) return;
+
+    const status = findColumn(next, id);
+    if (!status) return;
+    startSaving(async () => {
+      const res = await moveTask({ taskId: id, status, orderedIds: next[status] });
+      if (!res.ok) {
+        setColumns(before); // 저장에 실패하면 끌기 전으로 되돌린다
+        setError(res.message);
+        router.refresh(); // 다른 곳에서 바뀌었을 수 있으니 최신 상태를 다시 받는다
+      }
+    });
+  }
+
+  const activeTask = activeId ? taskById.get(activeId) : undefined;
+  const activeColumn = activeId ? findColumn(columns, activeId) : null;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex h-5 items-center text-xs text-zinc-500" aria-live="polite">
+        {saving ? "저장 중…" : null}
+      </div>
+      <FormError message={error} />
+      <DndContext
+        id="kanban"
+        sensors={sensors}
+        collisionDetection={closestCorners}
+        onDragStart={handleDragStart}
+        onDragOver={handleDragOver}
+        onDragEnd={handleDragEnd}
+        onDragCancel={handleDragCancel}
+        accessibility={{
+          announcements,
+          screenReaderInstructions: {
+            draggable:
+              "스페이스바나 엔터로 할 일을 들고, 화살표 키로 옮긴 뒤 다시 스페이스바나 엔터로 놓습니다. Esc로 취소합니다.",
+          },
+        }}
+      >
+        <div className="grid gap-4 md:grid-cols-3">
+          {TASK_STATUSES.map((status) => (
+            <Column key={status} status={status} count={columns[status].length}>
+              <SortableContext items={columns[status]} strategy={verticalListSortingStrategy}>
+                {columns[status].map((id) => {
+                  const task = taskById.get(id);
+                  return task ? <SortableCard key={id} task={task} status={status} /> : null;
+                })}
+              </SortableContext>
+            </Column>
+          ))}
+        </div>
+        <DragOverlay>
+          {activeTask && activeColumn ? <CardBody task={activeTask} status={activeColumn} dragging /> : null}
+        </DragOverlay>
+      </DndContext>
+    </div>
+  );
+}
+
+function Column({ status, count, children }: { status: TaskStatus; count: number; children: React.ReactNode }) {
+  const { setNodeRef, isOver } = useDroppable({ id: status });
+  return (
+    <section
+      aria-label={`${TASK_STATUS_LABELS[status]} 열`}
+      className={`flex flex-col gap-2 rounded-lg border-t-4 bg-zinc-100 p-3 dark:bg-zinc-900 ${COLUMN_STYLES[status]}`}
+    >
+      <h2 className="flex items-baseline justify-between text-sm font-semibold">
+        {TASK_STATUS_LABELS[status]}
+        <span className="text-xs font-normal text-zinc-500">{count}</span>
+      </h2>
+      <div
+        ref={setNodeRef}
+        className={`flex min-h-24 flex-col gap-2 rounded-md transition-colors ${isOver ? "bg-zinc-200/70 dark:bg-zinc-800/70" : ""}`}
+      >
+        {children}
+        {count === 0 && <p className="py-6 text-center text-xs text-zinc-400">여기로 끌어 놓으세요</p>}
+      </div>
+    </section>
+  );
+}
+
+function SortableCard({ task, status }: { task: TaskView; status: TaskStatus }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id });
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={`touch-none ${isDragging ? "opacity-40" : ""}`}
+      {...attributes}
+      {...listeners}
+      aria-roledescription="옮길 수 있는 할 일"
+    >
+      <CardBody task={task} status={status} />
+    </div>
+  );
+}
+
+function CardBody({ task, status, dragging }: { task: TaskView; status: TaskStatus; dragging?: boolean }) {
+  return (
+    <article
+      className={`cursor-grab rounded-md border border-zinc-200 bg-white p-3 shadow-sm dark:border-zinc-700 dark:bg-zinc-950 ${dragging ? "cursor-grabbing shadow-lg ring-2 ring-zinc-400" : ""}`}
+    >
+      <p className={`text-sm break-words ${status === "done" ? "text-zinc-400 line-through" : ""}`}>{task.title}</p>
+      <TaskChain task={task} />
+      {task.dayOfWeek !== null && (
+        <p className="mt-1 text-xs text-zinc-400">{DAY_LABELS[task.dayOfWeek]}요일</p>
+      )}
+    </article>
+  );
+}

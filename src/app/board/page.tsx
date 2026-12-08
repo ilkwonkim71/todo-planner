@@ -1,8 +1,18 @@
-export default function BoardPage() {
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { getWeekStart } from "@/lib/week";
+
+/** /board → 이번 주 칸반(/board/yyyy-MM-dd)으로 보낸다. */
+export default function BoardIndexPage() {
   return (
-    <div>
-      <h1 className="text-2xl font-bold">칸반</h1>
-      <p className="mt-2 text-sm text-zinc-500">Phase 3 에서 구현합니다.</p>
-    </div>
+    <Suspense fallback={<p className="text-sm text-zinc-500">이번 주로 이동 중…</p>}>
+      <RedirectToThisWeek />
+    </Suspense>
   );
+}
+
+async function RedirectToThisWeek(): Promise<null> {
+  await connection();
+  redirect(`/board/${getWeekStart()}`);
 }

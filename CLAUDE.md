@@ -53,3 +53,7 @@ src/models/     Goal, WeeklyPlan, WeeklyObjective, Task
 - `src/lib`의 순수 함수에서 `new Date()`(현재 시각)를 쓰지 않는다. 프리렌더링 오류가 난다. 현재 시각이 필요하면 `connection()` 뒤에서 구해 인자로 넘긴다.
 - 주간 계획(`WeeklyPlan`)은 주를 조회만 할 때는 만들지 않고, 그 주에 처음 저장할 때 upsert로 만든다.
 - 폼은 `src/components/useFormAction.ts`를 쓴다. 실패 시 입력값이 유지된다. 공용 스타일은 `src/components/ui.tsx`.
+- 클라이언트 컴포넌트에서 쓰는 상수(할 일 상태 등)는 mongoose를 가져오지 않는 파일(`src/lib/task-constants.ts`)에 둔다. 모델 파일을 클라이언트에서 import하지 않는다.
+- 칸반 이동 계산은 순수 함수(`src/lib/board.ts`)로 두고 테스트한다. 저장 실패 시 끌기 전 배치로 되돌리고 `router.refresh()`로 최신 상태를 받는다.
+- PowerShell에서 `[weekStart]` 같은 대괄호 경로는 와일드카드로 해석되므로 `-LiteralPath`를 쓴다.
+- Playwright로 dnd-kit 드래그를 시험할 때는 `dragTo` 대신 `page.mouse`로 여러 단계(steps) 움직인다. 한 번에 옮기면 충돌 계산이 안 된다.
