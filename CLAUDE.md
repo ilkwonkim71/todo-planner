@@ -57,3 +57,6 @@ src/models/     Goal, WeeklyPlan, WeeklyObjective, Task
 - 칸반 이동 계산은 순수 함수(`src/lib/board.ts`)로 두고 테스트한다. 저장 실패 시 끌기 전 배치로 되돌리고 `router.refresh()`로 최신 상태를 받는다.
 - PowerShell에서 `[weekStart]` 같은 대괄호 경로는 와일드카드로 해석되므로 `-LiteralPath`를 쓴다.
 - Playwright로 dnd-kit 드래그를 시험할 때는 `dragTo` 대신 `page.mouse`로 여러 단계(steps) 움직인다. 한 번에 옮기면 충돌 계산이 안 된다.
+- `next dev`는 한 폴더에서 하나만 띄울 수 있다. 다른 환경 변수로 시험하려면 기존 서버를 먼저 끈다.
+- Mongoose는 연결할 때 인덱스를 만들면서 빈 컬렉션(과 DB)을 생성한다. 시험용으로 다른 DB 이름을 썼다면 끝난 뒤 지운다.
+- `error.tsx`(Next 16)의 props는 `{ error: unknown; retry: () => void }`이다.

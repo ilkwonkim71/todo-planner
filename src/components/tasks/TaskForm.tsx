@@ -10,12 +10,14 @@ type Props = {
   action: (formData: FormData) => Promise<ActionResult>;
   objectives: ObjectiveView[];
   initial?: { title: string; weeklyObjectiveId: string | null; dayOfWeek: number | null };
+  /** 새 할 일의 기본 요일 (예: 대시보드에서는 오늘). */
+  defaultDayOfWeek?: number | null;
   submitLabel: string;
   onDone?: () => void;
   onCancel?: () => void;
 };
 
-export function TaskForm({ action, objectives, initial, submitLabel, onDone, onCancel }: Props) {
+export function TaskForm({ action, objectives, initial, defaultDayOfWeek, submitLabel, onDone, onCancel }: Props) {
   const { handleSubmit, pending, fieldErrors, formError } = useFormAction(action, {
     resetOnSuccess: !initial,
     onSuccess: onDone,
@@ -38,7 +40,7 @@ export function TaskForm({ action, objectives, initial, submitLabel, onDone, onC
         </label>
         <select
           name="dayOfWeek"
-          defaultValue={initial?.dayOfWeek ?? ""}
+          defaultValue={(initial ? initial.dayOfWeek : defaultDayOfWeek) ?? ""}
           aria-label="요일"
           className={`${inputClass} text-sm md:w-28`}
         >
