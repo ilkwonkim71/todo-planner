@@ -1,0 +1,49 @@
+# 프로젝트 가이드
+
+@AGENTS.md
+
+## 참고 문서
+- PRD: docs/PRD.md
+- 구현 계획 : docs/Plan.md
+
+작업 전 반드시 위 문서를 읽고 시작할 것.
+
+## 스택
+- Next.js 16 (App Router, Turbopack) + React 19 + TypeScript
+- Tailwind CSS 4
+- MongoDB Atlas + Mongoose 9, 입력 검증은 Zod 4
+- 날짜는 date-fns 4, 단위 테스트는 Vitest 5
+- 인증 없음 (1인용)
+
+## 명령
+| 명령 | 용도 |
+|---|---|
+| `npm run dev` | 개발 서버 (http://localhost:3000) |
+| `npm run build` | 프로덕션 빌드 (타입 검사 포함) |
+| `npm run lint` | ESLint |
+| `npm test` | Vitest 1회 실행 (`npm run test:watch`는 감시 모드) |
+
+## 환경 변수
+- `.env.example`을 `.env.local`로 복사하고 `MONGODB_URI`(Atlas 연결 문자열)를 채운다. `.env.local`은 커밋하지 않는다.
+- 대시보드 하단에 DB 연결 상태가 표시된다.
+
+## 구조
+```
+src/app/        화면 (/, /goals, /week, /board)
+src/actions/    Server Actions (Phase 1부터 추가)
+src/lib/db.ts   Mongoose 연결 (전역 캐시, 실패 시 재시도)
+src/lib/week.ts 주 시작일(월요일, yyyy-MM-dd)과 요일 유틸
+src/models/     Goal, WeeklyPlan, WeeklyObjective, Task
+```
+
+## 규칙
+- **Next.js 16은 학습 데이터와 다를 수 있다.** 코드를 쓰기 전에 `node_modules/next/dist/docs/`의 해당 문서를 읽는다. (루트 `AGENTS.md` 참고)
+- `cacheComponents`가 켜져 있다. DB를 읽거나 `new Date()`를 쓰는 서버 컴포넌트는 `await connection()`(next/server)을 먼저 호출하고, 부모에서 `<Suspense>`로 감싼다.
+- 서버 컴포넌트·액션에서 DB를 쓰기 전에 `await connectDB()`를 호출한다.
+- 모델은 `models.X || model("X", schema)` 형태로 등록한다. 핫 리로드 때 중복 등록을 막기 위해서다.
+- 쓰기 작업은 Server Actions로 하고, 입력은 Zod로 검증한다.
+- 주는 월요일에 시작한다. 주 식별자는 `weekStart` 문자열(yyyy-MM-dd)이다. 요일 인덱스는 0=월 … 6=일.
+- 주간 목표는 주당 최대 5개(`MAX_OBJECTIVES_PER_WEEK`). 서버에서 검증한다.
+- 상위 항목(목표, 주간 목표)을 지우면 하위 항목의 참조만 `null`로 풀고, 하위 항목은 지우지 않는다.
+- 순수 로직(`src/lib`)에는 `*.test.ts` 단위 테스트를 함께 둔다.
+- UI 문구는 한국어로 쓴다.

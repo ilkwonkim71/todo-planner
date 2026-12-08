@@ -59,7 +59,7 @@ src/
 - `create-next-app`(TypeScript, Tailwind, ESLint, `src/`), `git init`
 - MongoDB 실행용 `docker-compose.yml`, `.env.example`(`MONGODB_URI`)
 - `lib/db.ts` 연결 유틸과 Mongoose 모델 4개
-- `docs/Claude.md`에 개발 명령과 컨벤션 정리
+- 루트 `CLAUDE.md`에 개발 명령과 컨벤션 정리
 - **완료 기준:** `npm run dev` 실행 시 DB에 연결되고 빈 대시보드가 렌더링됨
 
 ### Phase 1 — 1년 목표 (P0)
