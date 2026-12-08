@@ -1,10 +1,7 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
-import { TASK_STATUSES } from "@/lib/task-constants";
-export { TASK_STATUSES, type TaskStatus } from "@/lib/task-constants";
+import { TASK_PRIORITIES, TASK_STATUSES } from "@/lib/task-constants";
 
-
-export const TASK_PRIORITIES = ["high", "medium", "low"] as const;
-export type TaskPriority = (typeof TASK_PRIORITIES)[number];
+export { TASK_PRIORITIES, TASK_STATUSES, type TaskPriority, type TaskStatus } from "@/lib/task-constants";
 
 const taskSchema = new Schema(
   {
@@ -19,7 +16,8 @@ const taskSchema = new Schema(
     order: { type: Number, default: 0 },
     // P1
     priority: { type: String, enum: [...TASK_PRIORITIES, null], default: null },
-    dueDate: { type: Date, default: null },
+    // 마감일 (yyyy-MM-dd). 시간대에 따라 날짜가 바뀌지 않도록 문자열로 저장한다.
+    dueDate: { type: String, match: /^\d{4}-\d{2}-\d{2}$/, default: null },
     completedAt: { type: Date, default: null },
   },
   { timestamps: true },

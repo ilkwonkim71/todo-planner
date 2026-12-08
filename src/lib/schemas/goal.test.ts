@@ -14,7 +14,7 @@ describe("goalInputSchema", () => {
       form({ title: "  영어 회화  ", description: " 매일 30분 ", year: "2027" }),
     );
     expect(result.success).toBe(true);
-    expect(result.data).toEqual({ title: "영어 회화", description: "매일 30분", year: 2027 });
+    expect(result.data).toEqual({ title: "영어 회화", description: "매일 30분", year: 2027, parentGoalId: null });
   });
 
   it("설명이 없으면 빈 문자열로 처리한다", () => {
@@ -52,5 +52,13 @@ describe("objectIdSchema", () => {
     expect(objectIdSchema.safeParse("65f1c2a9e4b0a1b2c3d4e5f6").success).toBe(true);
     expect(objectIdSchema.safeParse("not-an-id").success).toBe(false);
     expect(objectIdSchema.safeParse("65f1c2a9e4b0a1b2c3d4e5f").success).toBe(false);
+  });
+});
+
+describe("goalInputSchema parentGoalId", () => {
+  it("3년 목표 id를 받고, 잘못된 id는 거부한다", () => {
+    const ok = goalInputSchema.safeParse(form({ title: "목표", year: "2026", parentGoalId: "65f1c2a9e4b0a1b2c3d4e5f6" }));
+    expect(ok.data?.parentGoalId).toBe("65f1c2a9e4b0a1b2c3d4e5f6");
+    expect(goalInputSchema.safeParse(form({ title: "목표", year: "2026", parentGoalId: "x" })).success).toBe(false);
   });
 });

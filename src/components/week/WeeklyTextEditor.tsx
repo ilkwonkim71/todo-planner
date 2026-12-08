@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { saveWeeklyMemo } from "@/actions/weeklyPlans";
+import type { ActionResult } from "@/lib/action-state";
 import { inputClass } from "../ui";
 
 const AUTOSAVE_DELAY_MS = 800;
@@ -16,16 +16,26 @@ const STATUS_TEXT: Record<Status, string> = {
   error: "저장하지 못했습니다.",
 };
 
+type Props = {
+  weekStart: string;
+  initialText: string;
+  /** 저장 서버 액션 (주간 메모, 주간 회고 등) */
+  save: (weekStart: string, text: string) => Promise<ActionResult>;
+  label: string;
+  placeholder: string;
+  rows?: number;
+};
+
 /**
- * 주간 메모. 입력이 멈추면 자동 저장한다.
+ * 주간 메모·회고 입력. 입력이 멈추면 자동 저장한다.
  * 저장 요청은 한 번에 하나만 보내고, 그 사이 바뀐 내용은 이어서 저장한다 (순서 뒤바뀜 방지).
  */
-export function MemoEditor({ weekStart, initialMemo }: { weekStart: string; initialMemo: string }) {
-  const [value, setValue] = useState(initialMemo);
+export function WeeklyTextEditor({ weekStart, initialText, save, label, placeholder, rows = 5 }: Props) {
+  const [value, setValue] = useState(initialText);
   const [status, setStatus] = useState<Status>("idle");
 
-  const latestRef = useRef(initialMemo); // 화면의 최신 값
-  const savedRef = useRef(initialMemo); // 서버에 저장된 값
+  const latestRef = useRef(initialText); // 화면의 최신 값
+  const savedRef = useRef(initialText); // 서버에 저장된 값
   const savingRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -40,7 +50,7 @@ export function MemoEditor({ weekStart, initialMemo }: { weekStart: string; init
       const toSave = latestRef.current;
       savingRef.current = true;
       setStatus("saving");
-      const res = await saveWeeklyMemo(weekStart, toSave).catch(() => ({ ok: false }) as const);
+      const res = await save(weekStart, toSave).catch(() => ({ ok: false }) as const);
       savingRef.current = false;
       if (!res.ok) {
         setStatus("error");
@@ -49,7 +59,7 @@ export function MemoEditor({ weekStart, initialMemo }: { weekStart: string; init
       savedRef.current = toSave;
     }
     setStatus("saved");
-  }, [weekStart]);
+  }, [weekStart, save]);
 
   function handleChange(next: string) {
     setValue(next);
@@ -75,9 +85,9 @@ export function MemoEditor({ weekStart, initialMemo }: { weekStart: string; init
     const timer = timerRef;
     return () => {
       if (timer.current) clearTimeout(timer.current);
-      if (latest.current !== saved.current) void saveWeeklyMemo(weekStart, latest.current);
+      if (latest.current !== saved.current) void save(weekStart, latest.current);
     };
-  }, [weekStart]);
+  }, [weekStart, save]);
 
   return (
     <div className="flex flex-col gap-1">
@@ -86,9 +96,9 @@ export function MemoEditor({ weekStart, initialMemo }: { weekStart: string; init
         onChange={(e) => handleChange(e.target.value)}
         onBlur={() => void flush()}
         maxLength={10000}
-        rows={5}
-        aria-label="주간 메모"
-        placeholder="이번 주에 기억할 것, 일정, 다짐 등을 자유롭게 적어 보세요. 자동으로 저장됩니다."
+        rows={rows}
+        aria-label={label}
+        placeholder={placeholder}
         className={inputClass}
       />
       <div className="flex h-5 items-center gap-2 text-xs" aria-live="polite">

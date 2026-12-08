@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 
 const NAV_ITEMS = [
   { href: "/", label: "대시보드" },
-  { href: "/goals", label: "1년 목표" },
+  { href: "/goals", label: "목표" },
   { href: "/week", label: "주간 계획" },
   { href: "/board", label: "칸반" },
 ] as const;

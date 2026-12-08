@@ -44,26 +44,40 @@ async function goalExists(goalId: string | null) {
   return (await Goal.exists({ _id: goalId, horizon: "1y" })) !== null;
 }
 
-export async function saveWeeklyMemo(weekStart: string, memo: string): Promise<ActionResult> {
+/** 주간 메모·회고처럼 입력 중인 화면이 원본인 글을 저장한다. 첫 저장 때 주간 계획을 만든다. */
+async function saveWeeklyText(
+  weekStart: string,
+  field: "memo" | "retrospective",
+  text: string,
+): Promise<ActionResult> {
   const week = weekStartSchema.safeParse(weekStart);
   if (!week.success) return { ok: false, message: "잘못된 주입니다." };
-  const parsed = memoSchema.safeParse(memo);
+  const parsed = memoSchema.safeParse(text);
   if (!parsed.success) return invalid(parsed.error);
 
   try {
     await connectDB();
     await WeeklyPlan.findOneAndUpdate(
       { weekStart: week.data },
-      { $set: { memo: parsed.data }, $setOnInsert: { weekStart: week.data } },
+      { $set: { [field]: parsed.data }, $setOnInsert: { weekStart: week.data } },
       { upsert: true },
     );
   } catch (error) {
-    console.error("saveWeeklyMemo failed", error);
+    console.error(`saveWeeklyText(${field}) failed`, error);
     return { ok: false, message: SAVE_FAILED_MESSAGE };
   }
 
-  // 메모는 입력 중인 화면이 원본이므로 화면 갱신(revalidate)은 하지 않는다.
+  // 입력 중인 화면이 원본이므로 그 화면은 갱신하지 않는다. 대시보드 미리보기만 갱신.
+  revalidatePath("/");
   return { ok: true };
+}
+
+export async function saveWeeklyMemo(weekStart: string, memo: string): Promise<ActionResult> {
+  return saveWeeklyText(weekStart, "memo", memo);
+}
+
+export async function saveWeeklyRetrospective(weekStart: string, text: string): Promise<ActionResult> {
+  return saveWeeklyText(weekStart, "retrospective", text);
 }
 
 export async function createWeeklyObjective(

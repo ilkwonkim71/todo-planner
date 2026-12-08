@@ -27,8 +27,10 @@ import { moveTask } from "@/actions/tasks";
 import { findColumn, moveAcross, reorderWithin, sameColumns, type Columns } from "@/lib/board";
 import type { TaskView } from "@/lib/queries/tasks";
 import { TASK_STATUS_LABELS, TASK_STATUSES, type TaskStatus } from "@/lib/task-constants";
+import { isOverdue } from "@/lib/task-order";
 import { DAY_LABELS } from "@/lib/week";
 import { TaskChain } from "../tasks/TaskChain";
+import { DueLabel, PriorityBadge } from "../tasks/TaskMeta";
 import { FormError } from "../ui";
 
 function toColumns(tasks: TaskView[]): Columns {
@@ -46,7 +48,13 @@ const COLUMN_STYLES: Record<TaskStatus, string> = {
   done: "border-emerald-300 dark:border-emerald-800",
 };
 
-export function KanbanBoard({ tasks }: { tasks: TaskView[] }) {
+type Props = {
+  tasks: TaskView[];
+  /** 오늘 날짜 yyyy-MM-dd (마감일 지남 표시용) */
+  today: string;
+};
+
+export function KanbanBoard({ tasks, today }: Props) {
   // 서버 데이터가 바뀌면(저장 후 갱신) 화면 배치를 서버 기준으로 다시 맞춘다.
   const [serverTasks, setServerTasks] = useState(tasks);
   const [columns, setColumns] = useState(() => toColumns(tasks));
@@ -159,14 +167,16 @@ export function KanbanBoard({ tasks }: { tasks: TaskView[] }) {
               <SortableContext items={columns[status]} strategy={verticalListSortingStrategy}>
                 {columns[status].map((id) => {
                   const task = taskById.get(id);
-                  return task ? <SortableCard key={id} task={task} status={status} /> : null;
+                  return task ? <SortableCard key={id} task={task} status={status} today={today} /> : null;
                 })}
               </SortableContext>
             </Column>
           ))}
         </div>
         <DragOverlay>
-          {activeTask && activeColumn ? <CardBody task={activeTask} status={activeColumn} dragging /> : null}
+          {activeTask && activeColumn ? (
+            <CardBody task={activeTask} status={activeColumn} today={today} dragging />
+          ) : null}
         </DragOverlay>
       </DndContext>
     </div>
@@ -195,7 +205,7 @@ function Column({ status, count, children }: { status: TaskStatus; count: number
   );
 }
 
-function SortableCard({ task, status }: { task: TaskView; status: TaskStatus }) {
+function SortableCard({ task, status, today }: { task: TaskView; status: TaskStatus; today: string }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id });
   return (
     <div
@@ -206,21 +216,36 @@ function SortableCard({ task, status }: { task: TaskView; status: TaskStatus }) 
       {...listeners}
       aria-roledescription="옮길 수 있는 할 일"
     >
-      <CardBody task={task} status={status} />
+      <CardBody task={task} status={status} today={today} />
     </div>
   );
 }
 
-function CardBody({ task, status, dragging }: { task: TaskView; status: TaskStatus; dragging?: boolean }) {
+function CardBody({
+  task,
+  status,
+  today,
+  dragging,
+}: {
+  task: TaskView;
+  status: TaskStatus;
+  today: string;
+  dragging?: boolean;
+}) {
+  // 칸반에서는 끌고 있는 동안의 열(status)이 실제 상태다.
+  const shown = { ...task, status };
+  const overdue = isOverdue(shown, today);
   return (
     <article
-      className={`cursor-grab rounded-md border border-zinc-200 bg-white p-3 shadow-sm dark:border-zinc-700 dark:bg-zinc-950 ${dragging ? "cursor-grabbing shadow-lg ring-2 ring-zinc-400" : ""}`}
+      className={`cursor-grab rounded-md border bg-white p-3 shadow-sm dark:bg-zinc-950 ${overdue ? "border-red-300 dark:border-red-900" : "border-zinc-200 dark:border-zinc-700"} ${dragging ? "cursor-grabbing shadow-lg ring-2 ring-zinc-400" : ""}`}
     >
       <p className={`text-sm break-words ${status === "done" ? "text-zinc-400 line-through" : ""}`}>{task.title}</p>
       <TaskChain task={task} />
-      {task.dayOfWeek !== null && (
-        <p className="mt-1 text-xs text-zinc-400">{DAY_LABELS[task.dayOfWeek]}요일</p>
-      )}
+      <div className="mt-1 flex flex-wrap items-center gap-2">
+        <PriorityBadge priority={task.priority} />
+        <DueLabel task={shown} today={today} />
+        {task.dayOfWeek !== null && <span className="text-xs text-zinc-400">{DAY_LABELS[task.dayOfWeek]}요일</span>}
+      </div>
     </article>
   );
 }

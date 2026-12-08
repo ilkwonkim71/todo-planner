@@ -15,13 +15,14 @@ export type WeekView = {
   /** DB에 이 주의 계획이 아직 없으면 false. 첫 저장 때 만들어진다. */
   exists: boolean;
   memo: string;
+  retrospective: string;
   objectives: ObjectiveView[];
 };
 
 export async function getWeekView(weekStart: string): Promise<WeekView> {
   await connectDB();
   const plan = await WeeklyPlan.findOne({ weekStart }).lean();
-  if (!plan) return { weekStart, exists: false, memo: "", objectives: [] };
+  if (!plan) return { weekStart, exists: false, memo: "", retrospective: "", objectives: [] };
 
   const objectives = await WeeklyObjective.find({ weeklyPlanId: plan._id })
     .sort({ order: 1, createdAt: 1 })
@@ -37,6 +38,7 @@ export async function getWeekView(weekStart: string): Promise<WeekView> {
     weekStart,
     exists: true,
     memo: plan.memo ?? "",
+    retrospective: plan.retrospective ?? "",
     objectives: objectives.map((o) => {
       const goal = o.goalId ? goalById.get(o.goalId.toString()) : undefined;
       return {

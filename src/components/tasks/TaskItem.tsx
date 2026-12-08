@@ -4,15 +4,25 @@ import { useState, useTransition } from "react";
 import { deleteTask, updateTask } from "@/actions/tasks";
 import type { TaskView } from "@/lib/queries/tasks";
 import type { ObjectiveView } from "@/lib/queries/weeklyPlans";
+import { isOverdue } from "@/lib/task-order";
 import { dangerButtonClass, FormError, ghostButtonClass } from "../ui";
 import { StatusBadge } from "./StatusBadge";
 import { TaskChain } from "./TaskChain";
 import { TaskForm } from "./TaskForm";
+import { DueLabel, PriorityBadge } from "./TaskMeta";
 
-export function TaskItem({ task, objectives }: { task: TaskView; objectives: ObjectiveView[] }) {
+type Props = {
+  task: TaskView;
+  objectives: ObjectiveView[];
+  /** 오늘 날짜 yyyy-MM-dd (마감일 지남 표시용, 서버에서 넘겨받는다). */
+  today: string;
+};
+
+export function TaskItem({ task, objectives, today }: Props) {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deleting, startDelete] = useTransition();
+  const overdue = isOverdue(task, today);
 
   function handleDelete() {
     if (!window.confirm(`"${task.title}" 할 일을 삭제할까요?`)) return;
@@ -33,6 +43,8 @@ export function TaskItem({ task, objectives }: { task: TaskView; objectives: Obj
             title: task.title,
             weeklyObjectiveId: task.objective?.id ?? null,
             dayOfWeek: task.dayOfWeek,
+            priority: task.priority,
+            dueDate: task.dueDate,
           }}
           submitLabel="저장"
           onDone={() => setEditing(false)}
@@ -44,15 +56,19 @@ export function TaskItem({ task, objectives }: { task: TaskView; objectives: Obj
 
   return (
     <li
-      className={`rounded-md border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900 ${deleting ? "opacity-50" : ""}`}
+      className={`rounded-md border bg-white px-3 py-2 dark:bg-zinc-900 ${overdue ? "border-red-300 dark:border-red-900" : "border-zinc-200 dark:border-zinc-800"} ${deleting ? "opacity-50" : ""}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-2">
           <StatusBadge status={task.status} />
           <div className="min-w-0">
-            <p className={`text-sm break-words ${task.status === "done" ? "text-zinc-400 line-through" : ""}`}>
-              {task.title}
-            </p>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p className={`text-sm break-words ${task.status === "done" ? "text-zinc-400 line-through" : ""}`}>
+                {task.title}
+              </p>
+              <PriorityBadge priority={task.priority} />
+              <DueLabel task={task} today={today} />
+            </div>
             <TaskChain task={task} />
           </div>
         </div>

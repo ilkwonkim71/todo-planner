@@ -3,7 +3,7 @@ import { summarizeWeek } from "./dashboard";
 import type { TaskStatus } from "./task-constants";
 
 function task(id: string, status: TaskStatus, dayOfWeek: number | null, order = 0, objectiveId?: string) {
-  return { id, status, dayOfWeek, order, objective: objectiveId ? { id: objectiveId } : null };
+  return { id, status, dayOfWeek, order, priority: null, objective: objectiveId ? { id: objectiveId } : null };
 }
 
 const tasks = [

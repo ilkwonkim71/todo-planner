@@ -1,5 +1,5 @@
 import { connectDB } from "@/lib/db";
-import type { TaskStatus } from "@/lib/task-constants";
+import type { TaskPriority, TaskStatus } from "@/lib/task-constants";
 import { Goal } from "@/models/Goal";
 import { Task } from "@/models/Task";
 import { WeeklyObjective } from "@/models/WeeklyObjective";
@@ -12,6 +12,9 @@ export type TaskView = {
   /** 0 = 월 … 6 = 일, null = 미지정 */
   dayOfWeek: number | null;
   order: number;
+  priority: TaskPriority | null;
+  /** 마감일 yyyy-MM-dd */
+  dueDate: string | null;
   /** 연결 구조: 할 일 → 주간 목표 → 1년 목표 */
   objective: { id: string; title: string } | null;
   goal: { id: string; title: string } | null;
@@ -45,6 +48,8 @@ export async function listWeekTasks(weekStart: string): Promise<TaskView[]> {
       status: t.status,
       dayOfWeek: t.dayOfWeek ?? null,
       order: t.order,
+      priority: t.priority ?? null,
+      dueDate: t.dueDate ?? null,
       objective: objective ? { id: objective._id.toString(), title: objective.title } : null,
       goal: goal ? { id: goal._id.toString(), title: goal.title } : null,
     };

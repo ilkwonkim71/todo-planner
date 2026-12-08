@@ -60,3 +60,7 @@ src/models/     Goal, WeeklyPlan, WeeklyObjective, Task
 - `next dev`는 한 폴더에서 하나만 띄울 수 있다. 다른 환경 변수로 시험하려면 기존 서버를 먼저 끈다.
 - Mongoose는 연결할 때 인덱스를 만들면서 빈 컬렉션(과 DB)을 생성한다. 시험용으로 다른 DB 이름을 썼다면 끝난 뒤 지운다.
 - `error.tsx`(Next 16)의 props는 `{ error: unknown; retry: () => void }`이다.
+- 날짜만 있는 값(마감일 `dueDate` 등)은 `yyyy-MM-dd` 문자열로 저장한다. 시간대 때문에 날짜가 밀리지 않게 하기 위해서다. 오늘 날짜도 `connection()` 뒤에서 문자열로 구해 넘긴다.
+- 진행률은 `src/lib/progress.ts`(완료 수 / 전체 수, 0개면 `null`)로 계산하고 `ProgressBar`로 표시한다. 1년 목표 진행률은 연결된 주간 목표의 할 일을 모든 주에 걸쳐 집계하고, 3년 목표는 하위 1년 목표의 합이다.
+- 할 일 정렬은 `src/lib/task-order.ts`의 `compareTasks`(상태 → 우선순위 → order)를 쓴다. 칸반 열 안은 사용자가 정한 order를 그대로 쓴다.
+- 3년 목표는 `horizon: "3y"`, 1년 목표는 `parentGoalId`로 3년 목표에 연결한다. 부모는 3년 목표만 될 수 있다(서버에서 검증).

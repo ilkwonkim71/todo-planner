@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { TASK_STATUSES } from "@/lib/task-constants";
+import { TASK_PRIORITIES, TASK_STATUSES } from "@/lib/task-constants";
+import { parseWeekStart } from "@/lib/week";
 import { objectIdSchema } from "./goal";
 
 const optionalObjectId = z
@@ -19,6 +20,21 @@ export const taskInputSchema = z.object({
     .string()
     .transform((v) => (v === "" ? null : Number(v)))
     .pipe(z.number().int().min(0).max(6, "요일을 다시 선택해 주세요.").nullable()),
+  // "" = 우선순위 없음
+  priority: z
+    .string()
+    .transform((v) => (v === "" ? null : v))
+    .pipe(z.enum(TASK_PRIORITIES, "우선순위를 다시 선택해 주세요.").nullable()),
+  // "" = 마감일 없음, 그 외 yyyy-MM-dd (실제 있는 날짜)
+  dueDate: z
+    .string()
+    .transform((v) => (v === "" ? null : v))
+    .pipe(
+      z
+        .string()
+        .refine((v) => parseWeekStart(v) !== null, "마감일을 다시 선택해 주세요.")
+        .nullable(),
+    ),
 });
 
 export type TaskInput = z.infer<typeof taskInputSchema>;
@@ -28,6 +44,8 @@ export function taskInputFromFormData(formData: FormData) {
     title: formData.get("title"),
     weeklyObjectiveId: formData.get("weeklyObjectiveId") ?? "",
     dayOfWeek: formData.get("dayOfWeek") ?? "",
+    priority: formData.get("priority") ?? "",
+    dueDate: formData.get("dueDate") ?? "",
   };
 }
 

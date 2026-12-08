@@ -15,12 +15,12 @@ describe("taskInputSchema", () => {
     const result = taskInputSchema.safeParse(
       form({ title: " 단어 50개 ", weeklyObjectiveId: ID_A, dayOfWeek: "2" }),
     );
-    expect(result.data).toEqual({ title: "단어 50개", weeklyObjectiveId: ID_A, dayOfWeek: 2 });
+    expect(result.data).toEqual({ title: "단어 50개", weeklyObjectiveId: ID_A, dayOfWeek: 2, priority: null, dueDate: null });
   });
 
   it("빈 값은 미지정(null)으로 본다", () => {
     const result = taskInputSchema.safeParse(form({ title: "산책" }));
-    expect(result.data).toEqual({ title: "산책", weeklyObjectiveId: null, dayOfWeek: null });
+    expect(result.data).toEqual({ title: "산책", weeklyObjectiveId: null, dayOfWeek: null, priority: null, dueDate: null });
   });
 
   it.each(["7", "-1", "1.5", "월"])("잘못된 요일 %j는 거부한다", (dayOfWeek) => {
@@ -42,5 +42,21 @@ describe("moveTaskSchema", () => {
   it("중복 id와 잘못된 상태는 거부한다", () => {
     expect(moveTaskSchema.safeParse({ taskId: ID_A, status: "done", orderedIds: [ID_A, ID_A] }).success).toBe(false);
     expect(moveTaskSchema.safeParse({ taskId: ID_A, status: "archived", orderedIds: [ID_A] }).success).toBe(false);
+  });
+});
+
+describe("taskInputSchema 우선순위·마감일", () => {
+  it("우선순위와 마감일을 받는다", () => {
+    const result = taskInputSchema.safeParse(form({ title: "x", priority: "high", dueDate: "2026-12-10" }));
+    expect(result.data?.priority).toBe("high");
+    expect(result.data?.dueDate).toBe("2026-12-10");
+  });
+
+  it.each([
+    ["priority", "urgent"],
+    ["dueDate", "2026-02-30"],
+    ["dueDate", "2026/12/10"],
+  ])("잘못된 %s %j는 거부한다", (field, value) => {
+    expect(taskInputSchema.safeParse(form({ title: "x", [field]: value })).success).toBe(false);
   });
 });

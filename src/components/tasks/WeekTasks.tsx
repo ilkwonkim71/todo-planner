@@ -2,7 +2,7 @@ import { format } from "date-fns";
 import { createTask } from "@/actions/tasks";
 import type { TaskView } from "@/lib/queries/tasks";
 import type { ObjectiveView } from "@/lib/queries/weeklyPlans";
-import { TASK_STATUSES } from "@/lib/task-constants";
+import { compareTasks } from "@/lib/task-order";
 import { DAY_LABELS, getWeekDays } from "@/lib/week";
 import { TaskForm } from "./TaskForm";
 import { TaskItem } from "./TaskItem";
@@ -13,12 +13,12 @@ type Props = {
   objectives: ObjectiveView[];
   /** 이번 주를 보고 있으면 오늘의 요일 인덱스 (강조 표시용). */
   todayIndex: number | null;
+  /** 오늘 날짜 yyyy-MM-dd */
+  today: string;
 };
 
-const statusRank = (t: TaskView) => TASK_STATUSES.indexOf(t.status);
-
-/** 요일별 할 일 배치 (월~일, 요일 미정). */
-export function WeekTasks({ weekStart, tasks, objectives, todayIndex }: Props) {
+/** 요일별 할 일 배치 (월~일, 요일 미정). 각 요일 안에서는 상태 → 우선순위 → 순서로 정렬. */
+export function WeekTasks({ weekStart, tasks, objectives, todayIndex, today }: Props) {
   const days = getWeekDays(weekStart);
   const rows: { key: string; label: string; sub?: string; day: number | null }[] = [
     ...DAY_LABELS.map((label, i) => ({ key: String(i), label, sub: format(days[i], "M/d"), day: i })),
@@ -33,9 +33,7 @@ export function WeekTasks({ weekStart, tasks, objectives, todayIndex }: Props) {
 
       <div className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
         {rows.map((row) => {
-          const dayTasks = tasks
-            .filter((t) => t.dayOfWeek === row.day)
-            .sort((a, b) => statusRank(a) - statusRank(b) || a.order - b.order);
+          const dayTasks = tasks.filter((t) => t.dayOfWeek === row.day).sort(compareTasks);
           const isToday = row.day !== null && row.day === todayIndex;
           return (
             <section
@@ -53,7 +51,7 @@ export function WeekTasks({ weekStart, tasks, objectives, todayIndex }: Props) {
               ) : (
                 <ul className="flex flex-col gap-1.5">
                   {dayTasks.map((task) => (
-                    <TaskItem key={task.id} task={task} objectives={objectives} />
+                    <TaskItem key={task.id} task={task} objectives={objectives} today={today} />
                   ))}
                 </ul>
               )}

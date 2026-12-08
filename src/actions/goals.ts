@@ -4,9 +4,12 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { SAVE_FAILED_MESSAGE, type ActionResult } from "@/lib/action-state";
 import { connectDB } from "@/lib/db";
-import { goalInputFromFormData, goalInputSchema, objectIdSchema } from "@/lib/schemas/goal";
+import { goalInputFromFormData, goalInputSchema, objectIdSchema, type GoalInput } from "@/lib/schemas/goal";
+import { GOAL_HORIZONS, type GoalHorizon } from "@/lib/task-constants";
 import { Goal } from "@/models/Goal";
 import { WeeklyObjective } from "@/models/WeeklyObjective";
+
+const NOT_FOUND = "목표를 찾을 수 없습니다. 이미 삭제됐을 수 있습니다.";
 
 function invalid(error: z.ZodError): ActionResult {
   return {
@@ -21,13 +24,27 @@ function revalidateGoalViews() {
   revalidatePath("/");
 }
 
-export async function createGoal(formData: FormData): Promise<ActionResult> {
+/**
+ * 목표 종류에 맞게 저장할 값을 만든다. 3년 목표는 상위 목표를 갖지 않는다.
+ * 1년 목표의 상위 목표는 실제 있는 3년 목표여야 한다. 아니면 오류 메시지를 돌려준다.
+ */
+async function toGoalFields(horizon: GoalHorizon, input: GoalInput) {
+  if (horizon === "3y" || !input.parentGoalId) return { fields: { ...input, parentGoalId: null } };
+  const parentExists = await Goal.exists({ _id: input.parentGoalId, horizon: "3y" });
+  if (!parentExists) return { error: "연결하려는 3년 목표를 찾을 수 없습니다." };
+  return { fields: input };
+}
+
+export async function createGoal(horizon: GoalHorizon, formData: FormData): Promise<ActionResult> {
+  if (!GOAL_HORIZONS.includes(horizon)) return { ok: false, message: "잘못된 목표 종류입니다." };
   const parsed = goalInputSchema.safeParse(goalInputFromFormData(formData));
   if (!parsed.success) return invalid(parsed.error);
 
   try {
     await connectDB();
-    await Goal.create({ ...parsed.data, horizon: "1y" });
+    const { fields, error } = await toGoalFields(horizon, parsed.data);
+    if (error) return { ok: false, message: error };
+    await Goal.create({ ...fields, horizon });
   } catch (error) {
     console.error("createGoal failed", error);
     return { ok: false, message: SAVE_FAILED_MESSAGE };
@@ -43,15 +60,18 @@ export async function updateGoal(id: string, formData: FormData): Promise<Action
 
   const parsed = goalInputSchema.safeParse(goalInputFromFormData(formData));
   if (!parsed.success) return invalid(parsed.error);
+  if (parsed.data.parentGoalId === idResult.data) {
+    return { ok: false, message: "목표를 자기 자신에 연결할 수 없습니다." };
+  }
 
   try {
     await connectDB();
-    const updated = await Goal.findOneAndUpdate(
-      { _id: idResult.data, horizon: "1y" },
-      { $set: parsed.data },
-      { runValidators: true },
-    );
-    if (!updated) return { ok: false, message: "목표를 찾을 수 없습니다. 이미 삭제됐을 수 있습니다." };
+    const goal = await Goal.findById(idResult.data, { horizon: 1 }).lean();
+    if (!goal) return { ok: false, message: NOT_FOUND };
+
+    const { fields, error } = await toGoalFields(goal.horizon, parsed.data);
+    if (error) return { ok: false, message: error };
+    await Goal.updateOne({ _id: idResult.data }, { $set: fields }, { runValidators: true });
   } catch (error) {
     console.error("updateGoal failed", error);
     return { ok: false, message: SAVE_FAILED_MESSAGE };
@@ -71,7 +91,7 @@ export async function deleteGoal(id: string): Promise<ActionResult> {
   try {
     await connectDB();
     const deleted = await Goal.findByIdAndDelete(idResult.data);
-    if (!deleted) return { ok: false, message: "목표를 찾을 수 없습니다. 이미 삭제됐을 수 있습니다." };
+    if (!deleted) return { ok: false, message: NOT_FOUND };
 
     await Promise.all([
       WeeklyObjective.updateMany({ goalId: idResult.data }, { $set: { goalId: null } }),
