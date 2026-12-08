@@ -30,7 +30,10 @@
 ## 구조
 ```
 src/app/        화면 (/, /goals, /week, /board)
-src/actions/    Server Actions (Phase 1부터 추가)
+src/actions/    Server Actions (쓰기). 결과 타입은 src/lib/action-state.ts의 ActionResult
+src/components/ 클라이언트 컴포넌트 (기능별 폴더: goals/ …)
+src/lib/queries/ 읽기 함수 (화면용 평범한 객체로 변환해 반환)
+src/lib/schemas/ Zod 입력 스키마 (+ *.test.ts)
 src/lib/db.ts   Mongoose 연결 (전역 캐시, 실패 시 재시도)
 src/lib/week.ts 주 시작일(월요일, yyyy-MM-dd)과 요일 유틸
 src/models/     Goal, WeeklyPlan, WeeklyObjective, Task
