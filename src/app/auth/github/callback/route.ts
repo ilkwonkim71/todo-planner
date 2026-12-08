@@ -48,8 +48,9 @@ export async function GET(request: NextRequest) {
   try {
     const tokenResponse = await fetch(GITHUB_TOKEN_URL, {
       method: "POST",
-      headers: { Accept: "application/json", "Content-Type": "application/json" },
-      body: JSON.stringify({
+      headers: { Accept: "application/json" },
+      // GitHub 문서의 기본 형식인 폼 인코딩으로 보낸다. (URLSearchParams가 Content-Type을 정한다)
+      body: new URLSearchParams({
         client_id: config.clientId,
         client_secret: config.clientSecret,
         code,
@@ -57,8 +58,14 @@ export async function GET(request: NextRequest) {
       }),
       cache: "no-store",
     });
-    const accessToken = tokenResponse.ok ? parseTokenResponse(await tokenResponse.json()) : null;
-    if (!accessToken) return fail("github");
+    const tokenJson: unknown = tokenResponse.ok ? await tokenResponse.json() : null;
+    const accessToken = parseTokenResponse(tokenJson);
+    if (!accessToken) {
+      // 비밀값 없이 GitHub의 오류 코드만 남긴다. (예: incorrect_client_credentials, redirect_uri_mismatch)
+      const { error, error_description } = (tokenJson ?? {}) as { error?: string; error_description?: string };
+      console.error("GitHub token exchange failed", tokenResponse.status, error, error_description);
+      return fail("github");
+    }
 
     const userResponse = await fetch(GITHUB_USER_URL, {
       headers: {
@@ -70,7 +77,10 @@ export async function GET(request: NextRequest) {
       cache: "no-store",
     });
     const profile = userResponse.ok ? parseGitHubUser(await userResponse.json()) : null;
-    if (!profile) return fail("github");
+    if (!profile) {
+      console.error("GitHub user fetch failed", userResponse.status);
+      return fail("github");
+    }
 
     await connectDB();
     const user = await User.findOneAndUpdate(
