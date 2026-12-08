@@ -1,8 +1,18 @@
-export default function WeekPage() {
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { getWeekStart } from "@/lib/week";
+
+/** /week → 이번 주 계획(/week/yyyy-MM-dd)으로 보낸다. */
+export default function WeekIndexPage() {
   return (
-    <div>
-      <h1 className="text-2xl font-bold">주간 계획</h1>
-      <p className="mt-2 text-sm text-zinc-500">Phase 2 에서 구현합니다.</p>
-    </div>
+    <Suspense fallback={<p className="text-sm text-zinc-500">이번 주로 이동 중…</p>}>
+      <RedirectToThisWeek />
+    </Suspense>
   );
+}
+
+async function RedirectToThisWeek(): Promise<null> {
+  await connection();
+  redirect(`/week/${getWeekStart()}`);
 }

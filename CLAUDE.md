@@ -50,3 +50,6 @@ src/models/     Goal, WeeklyPlan, WeeklyObjective, Task
 - 상위 항목(목표, 주간 목표)을 지우면 하위 항목의 참조만 `null`로 풀고, 하위 항목은 지우지 않는다.
 - 순수 로직(`src/lib`)에는 `*.test.ts` 단위 테스트를 함께 둔다.
 - UI 문구는 한국어로 쓴다.
+- `src/lib`의 순수 함수에서 `new Date()`(현재 시각)를 쓰지 않는다. 프리렌더링 오류가 난다. 현재 시각이 필요하면 `connection()` 뒤에서 구해 인자로 넘긴다.
+- 주간 계획(`WeeklyPlan`)은 주를 조회만 할 때는 만들지 않고, 그 주에 처음 저장할 때 upsert로 만든다.
+- 폼은 `src/components/useFormAction.ts`를 쓴다. 실패 시 입력값이 유지된다. 공용 스타일은 `src/components/ui.tsx`.

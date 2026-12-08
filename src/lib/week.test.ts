@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatWeekRange,
   getWeekDays,
   getWeekStart,
   isValidWeekStart,
@@ -51,5 +52,15 @@ describe("getWeekDays / toDayIndex", () => {
     const days = getWeekDays("2026-12-07");
     expect(days).toHaveLength(7);
     expect(days.map(toDayIndex)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  });
+});
+
+describe("formatWeekRange", () => {
+  it("같은 해 안의 주", () => {
+    expect(formatWeekRange("2026-12-07")).toBe("2026년 12월 7일 – 12월 13일");
+  });
+
+  it("연도가 바뀌는 주는 끝에도 연도를 붙인다", () => {
+    expect(formatWeekRange("2026-12-28")).toBe("2026년 12월 28일 – 2027년 1월 3일");
   });
 });
