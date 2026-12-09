@@ -1,26 +1,119 @@
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
 @import "tailwindcss";
 
+/* 디자인 토큰: DESIGN.md 참고 (Airbnb 스타일) */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+  --brand: #ff385c;
+  --brand-hover: #e31c5f;
+  --brand-active: #d70466;
+  --brand-pressed: #b0004f;
+  --brand-soft: #fff0f3;
+  --brand-ink: #d70466;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --ink: #222222;
+  --muted: #6a6a6a;
+  --faint: #b0b0b0;
+  --line: #dddddd;
+  --line-strong: #b0b0b0;
+  --line-soft: #ebebeb;
+  --surface: #ffffff;
+  --surface-muted: #f7f7f7;
+
+  --success: #007a05; /* #ebf7ec 배경 위 12px 글자 대비 5.0:1 */
+  --success-soft: #ebf7ec;
+  --warning: #b4530b;
+  --warning-soft: #fff6e5;
+  --danger: #c13515;
+  --danger-soft: #fff8f6;
+
+  --on-ink: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --brand-soft: #3a1520;
+    --brand-ink: #ff6b86;
+
+    --ink: #f7f7f7;
+    --muted: #b0b0b0;
+    --faint: #7a7a7a;
+    --line: #3a3a3a;
+    --line-strong: #5a5a5a;
+    --line-soft: #2a2a2a;
+    --surface: #1a1a1a;
+    --surface-muted: #121212;
+
+    --success: #4cc552;
+    --success-soft: #11291a;
+    --warning: #f0a24b;
+    --warning-soft: #2e2010;
+    --danger: #ff7a5c;
+    --danger-soft: #2e1510;
+
+    --on-ink: #121212;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-active: var(--brand-active);
+  --color-brand-pressed: var(--brand-pressed);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-ink: var(--brand-ink);
+
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-line-soft: var(--line-soft);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-on-ink: var(--on-ink);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", sans-serif;
+}
+
+@theme {
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow-card-hover: 0 6px 16px rgba(0, 0, 0, 0.12);
+  --shadow-float: 0 8px 28px rgba(0, 0, 0, 0.28);
+  --shadow-search: 0 3px 12px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.08);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* base 레이어에 두어야 focus:outline-none 같은 유틸리티 클래스로 덮어쓸 수 있다. */
+@layer base {
+  body {
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--brand-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

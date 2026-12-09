@@ -42,10 +42,11 @@ function toColumns(tasks: TaskView[]): Columns {
   return { todo: byStatus("todo"), doing: byStatus("doing"), done: byStatus("done") };
 }
 
-const COLUMN_STYLES: Record<TaskStatus, string> = {
-  todo: "border-zinc-300 dark:border-zinc-700",
-  doing: "border-blue-300 dark:border-blue-800",
-  done: "border-emerald-300 dark:border-emerald-800",
+/** 열 제목 옆 점 색. */
+const COLUMN_DOT: Record<TaskStatus, string> = {
+  todo: "bg-line-strong",
+  doing: "bg-brand",
+  done: "bg-success",
 };
 
 type Props = {
@@ -141,7 +142,7 @@ export function KanbanBoard({ tasks, today }: Props) {
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex h-5 items-center text-xs text-zinc-500" aria-live="polite">
+      <div className="flex h-5 items-center text-xs text-muted" aria-live="polite">
         {saving ? "저장 중…" : null}
       </div>
       <FormError message={error} />
@@ -188,18 +189,23 @@ function Column({ status, count, children }: { status: TaskStatus; count: number
   return (
     <section
       aria-label={`${TASK_STATUS_LABELS[status]} 열`}
-      className={`flex flex-col gap-2 rounded-lg border-t-4 bg-zinc-100 p-3 dark:bg-zinc-900 ${COLUMN_STYLES[status]}`}
+      className="flex flex-col gap-3 rounded-2xl bg-surface-muted p-4"
     >
-      <h2 className="flex items-baseline justify-between text-sm font-semibold">
-        {TASK_STATUS_LABELS[status]}
-        <span className="text-xs font-normal text-zinc-500">{count}</span>
+      <h2 className="flex items-center justify-between text-base font-semibold">
+        <span className="flex items-center gap-2">
+          <span aria-hidden className={`size-2.5 rounded-full ${COLUMN_DOT[status]}`} />
+          {TASK_STATUS_LABELS[status]}
+        </span>
+        <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs font-semibold text-muted shadow-card tabular-nums">
+          {count}
+        </span>
       </h2>
       <div
         ref={setNodeRef}
-        className={`flex min-h-24 flex-col gap-2 rounded-md transition-colors ${isOver ? "bg-zinc-200/70 dark:bg-zinc-800/70" : ""}`}
+        className={`flex min-h-24 flex-col gap-3 rounded-xl transition-colors duration-150 ${isOver ? "bg-line-soft outline-2 outline-dashed outline-line-strong" : ""}`}
       >
         {children}
-        {count === 0 && <p className="py-6 text-center text-xs text-zinc-400">여기로 끌어 놓으세요</p>}
+        {count === 0 && <p className="py-6 text-center text-xs text-muted">여기로 끌어 놓으세요</p>}
       </div>
     </section>
   );
@@ -237,14 +243,16 @@ function CardBody({
   const overdue = isOverdue(shown, today);
   return (
     <article
-      className={`cursor-grab rounded-md border bg-white p-3 shadow-sm dark:bg-zinc-950 ${overdue ? "border-red-300 dark:border-red-900" : "border-zinc-200 dark:border-zinc-700"} ${dragging ? "cursor-grabbing shadow-lg ring-2 ring-zinc-400" : ""}`}
+      className={`flex cursor-grab flex-col gap-1 rounded-xl border bg-surface p-4 transition-shadow duration-200 hover:shadow-card-hover ${overdue ? "border-danger/40" : "border-line-soft"} ${dragging ? "rotate-2 cursor-grabbing shadow-float" : "shadow-card"}`}
     >
-      <p className={`text-sm break-words ${status === "done" ? "text-zinc-400 line-through" : ""}`}>{task.title}</p>
+      <p className={`font-medium break-words ${status === "done" ? "text-muted line-through" : "text-ink"}`}>
+        {task.title}
+      </p>
       <TaskChain task={task} />
       <div className="mt-1 flex flex-wrap items-center gap-2">
         <PriorityBadge priority={task.priority} />
         <DueLabel task={shown} today={today} />
-        {task.dayOfWeek !== null && <span className="text-xs text-zinc-400">{DAY_LABELS[task.dayOfWeek]}요일</span>}
+        {task.dayOfWeek !== null && <span className="text-xs text-muted">{DAY_LABELS[task.dayOfWeek]}요일</span>}
       </div>
     </article>
   );

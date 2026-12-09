@@ -32,7 +32,7 @@ export function ObjectiveItem({ objective, goals, preferredYear }: Props) {
 
   if (editing) {
     return (
-      <li className="rounded-lg border border-zinc-300 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900">
+      <li className="rounded-2xl border border-line bg-surface p-4 shadow-card-hover">
         <ObjectiveForm
           action={updateWeeklyObjective.bind(null, objective.id)}
           goals={goals}
@@ -48,15 +48,15 @@ export function ObjectiveItem({ objective, goals, preferredYear }: Props) {
 
   return (
     <li
-      className={`rounded-lg border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900 ${deleting ? "opacity-50" : ""}`}
+      className={`rounded-2xl border border-line-soft bg-surface px-5 py-4 shadow-card ${deleting ? "opacity-50" : ""}`}
     >
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="font-medium break-words">{objective.title}</p>
-          <p className="mt-0.5 text-xs text-zinc-500">
+          <p className="mt-0.5 text-xs text-muted">
             {objective.goal ? (
               <>
-                ↳ {objective.goal.year}년 목표: <span className="text-zinc-700 dark:text-zinc-300">{objective.goal.title}</span>
+                ↳ {objective.goal.year}년 목표: <span className="font-medium text-ink">{objective.goal.title}</span>
               </>
             ) : (
               "1년 목표와 연결되지 않음"

@@ -35,7 +35,7 @@ export function TaskItem({ task, objectives, today }: Props) {
 
   if (editing) {
     return (
-      <li className="rounded-md border border-zinc-300 bg-white p-2 dark:border-zinc-700 dark:bg-zinc-900">
+      <li className="rounded-xl border border-line bg-surface p-3 shadow-card-hover">
         <TaskForm
           action={updateTask.bind(null, task.id)}
           objectives={objectives}
@@ -56,14 +56,16 @@ export function TaskItem({ task, objectives, today }: Props) {
 
   return (
     <li
-      className={`rounded-md border bg-white px-3 py-2 dark:bg-zinc-900 ${overdue ? "border-red-300 dark:border-red-900" : "border-zinc-200 dark:border-zinc-800"} ${deleting ? "opacity-50" : ""}`}
+      className={`rounded-xl border bg-surface px-4 py-3 shadow-card transition-shadow duration-200 hover:shadow-card-hover ${overdue ? "border-danger/40" : "border-line-soft"} ${deleting ? "opacity-50" : ""}`}
     >
       <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-2">
+        <div className="flex min-w-0 items-start gap-3">
           <StatusBadge status={task.status} />
-          <div className="min-w-0">
+          <div className="flex min-w-0 flex-col gap-0.5">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <p className={`text-sm break-words ${task.status === "done" ? "text-zinc-400 line-through" : ""}`}>
+              <p
+                className={`font-medium break-words ${task.status === "done" ? "text-muted line-through" : "text-ink"}`}
+              >
                 {task.title}
               </p>
               <PriorityBadge priority={task.priority} />
