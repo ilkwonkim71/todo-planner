@@ -38,7 +38,7 @@ export function GoalItem({ goal, progress, related, threeYearGoals }: Props) {
 
   if (editing) {
     return (
-      <li className="rounded-lg border border-zinc-300 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900">
+      <li className="rounded-2xl border border-line bg-surface p-5 shadow-card-hover">
         <GoalForm
           action={updateGoal.bind(null, goal.id)}
           horizon={goal.horizon}
@@ -55,30 +55,30 @@ export function GoalItem({ goal, progress, related, threeYearGoals }: Props) {
 
   return (
     <li
-      className={`flex flex-col gap-3 rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900 ${deleting ? "opacity-50" : ""}`}
+      className={`flex flex-col gap-3 rounded-2xl border border-line-soft bg-surface p-5 shadow-card ${deleting ? "opacity-50" : ""}`}
     >
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h3 className="font-medium break-words">
+          <h3 className="text-lg font-semibold tracking-tight break-words">
             {goal.title}
             {isThreeYear && (
-              <span className="ml-2 text-xs font-normal text-zinc-500">
+              <span className="ml-2 text-xs font-normal text-muted">
                 {goal.year}–{goal.year + 2}
               </span>
             )}
           </h3>
           {!isThreeYear && related.length > 0 && (
-            <p className="mt-0.5 text-xs text-zinc-500">↑ 3년 목표: {related[0]}</p>
+            <p className="mt-0.5 text-xs text-muted">↑ 3년 목표: {related[0]}</p>
           )}
           {goal.description ? (
-            <p className="mt-1 whitespace-pre-wrap break-words text-sm text-zinc-600 dark:text-zinc-400">
+            <p className="mt-1 whitespace-pre-wrap break-words text-sm text-muted">
               {goal.description}
             </p>
           ) : (
-            <p className="mt-1 text-sm text-zinc-400">설명 없음</p>
+            <p className="mt-1 text-sm text-faint">설명 없음</p>
           )}
           {isThreeYear && (
-            <p className="mt-1 text-xs text-zinc-500">
+            <p className="mt-1 text-xs text-muted">
               {related.length > 0 ? `연결된 1년 목표: ${related.join(", ")}` : "연결된 1년 목표 없음"}
             </p>
           )}

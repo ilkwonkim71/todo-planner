@@ -102,9 +102,9 @@ export function WeeklyTextEditor({ weekStart, initialText, save, label, placehol
         className={inputClass}
       />
       <div className="flex h-5 items-center gap-2 text-xs" aria-live="polite">
-        <span className={status === "error" ? "text-red-600" : "text-zinc-500"}>{STATUS_TEXT[status]}</span>
+        <span className={status === "error" ? "text-danger" : "text-muted"}>{STATUS_TEXT[status]}</span>
         {status === "error" && (
-          <button type="button" onClick={() => void flush()} className="text-zinc-700 underline dark:text-zinc-300">
+          <button type="button" onClick={() => void flush()} className="text-muted underline">
             다시 시도
           </button>
         )}

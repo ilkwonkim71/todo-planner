@@ -13,7 +13,7 @@ export async function UserMenu() {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={user.avatarUrl} alt="" width={24} height={24} className="rounded-full" />
       )}
-      <span className="text-zinc-700 dark:text-zinc-300">{user.username}</span>
+      <span className="text-muted">{user.username}</span>
       <form action="/auth/logout" method="post">
         <button type="submit" className={ghostButtonClass}>
           로그아웃

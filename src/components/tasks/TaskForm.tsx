@@ -100,7 +100,7 @@ export function TaskForm({ action, objectives, initial, defaultDayOfWeek, submit
           ))}
         </select>
         <label className="flex items-center gap-1.5">
-          <span className="text-zinc-500">마감</span>
+          <span className="text-muted">마감</span>
           <input
             type="date"
             name="dueDate"

@@ -26,12 +26,12 @@ export function WeekTasks({ weekStart, tasks, objectives, todayIndex, today }: P
   ];
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="rounded-lg border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900">
+    <div className="flex flex-col gap-4">
+      <div className="rounded-2xl border border-line-soft bg-surface p-4 shadow-search">
         <TaskForm action={createTask.bind(null, weekStart)} objectives={objectives} submitLabel="추가" />
       </div>
 
-      <div className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+      <div className="divide-y divide-line-soft overflow-hidden rounded-2xl border border-line-soft bg-surface shadow-card">
         {rows.map((row) => {
           const dayTasks = tasks.filter((t) => t.dayOfWeek === row.day).sort(compareTasks);
           const isToday = row.day !== null && row.day === todayIndex;
@@ -39,17 +39,21 @@ export function WeekTasks({ weekStart, tasks, objectives, todayIndex, today }: P
             <section
               key={row.key}
               aria-label={row.day === null ? "요일 미정" : `${row.label}요일`}
-              className={`grid grid-cols-[3.5rem_1fr] gap-3 px-3 py-2 ${isToday ? "bg-amber-50 dark:bg-amber-950/40" : ""}`}
+              className={`grid grid-cols-[4rem_1fr] gap-4 px-5 py-4 ${isToday ? "bg-brand-soft/60" : ""}`}
             >
               <div className="pt-1 text-sm">
-                <span className={`font-semibold ${isToday ? "text-amber-700 dark:text-amber-300" : ""}`}>{row.label}</span>
-                {row.sub && <span className="ml-1 text-xs text-zinc-500">{row.sub}</span>}
-                {isToday && <span className="block text-xs text-amber-700 dark:text-amber-300">오늘</span>}
+                <span className="font-semibold">{row.label}</span>
+                {row.sub && <span className="ml-1 text-xs text-muted">{row.sub}</span>}
+                {isToday && (
+                  <span className="mt-1 block w-fit rounded-full bg-brand-active px-2 py-0.5 text-xs font-semibold text-white">
+                    오늘
+                  </span>
+                )}
               </div>
               {dayTasks.length === 0 ? (
-                <p className="py-1 text-sm text-zinc-400">—</p>
+                <p className="py-1 text-sm text-faint">—</p>
               ) : (
-                <ul className="flex flex-col gap-1.5">
+                <ul className="flex flex-col gap-2">
                   {dayTasks.map((task) => (
                     <TaskItem key={task.id} task={task} objectives={objectives} today={today} />
                   ))}
