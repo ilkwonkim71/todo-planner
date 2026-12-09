@@ -6,6 +6,7 @@
   --brand: #ff385c;
   --brand-hover: #e31c5f;
   --brand-active: #d70466;
+  --brand-pressed: #b0004f;
   --brand-soft: #fff0f3;
   --brand-ink: #d70466;
 
@@ -18,7 +19,7 @@
   --surface: #ffffff;
   --surface-muted: #f7f7f7;
 
-  --success: #008a05;
+  --success: #007a05; /* #ebf7ec 배경 위 12px 글자 대비 5.0:1 */
   --success-soft: #ebf7ec;
   --warning: #b4530b;
   --warning-soft: #fff6e5;
@@ -57,6 +58,7 @@
   --color-brand: var(--brand);
   --color-brand-hover: var(--brand-hover);
   --color-brand-active: var(--brand-active);
+  --color-brand-pressed: var(--brand-pressed);
   --color-brand-soft: var(--brand-soft);
   --color-brand-ink: var(--brand-ink);
 

@@ -13,7 +13,8 @@ export async function UserMenu() {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={user.avatarUrl} alt="" width={24} height={24} className="rounded-full" />
       )}
-      <span className="hidden text-muted sm:inline">{user.username}</span>
+      {/* 좁은 화면에서는 눈에 안 보이게 하되, 화면 낭독기는 계속 읽도록 sr-only를 쓴다. */}
+      <span className="sr-only text-muted sm:not-sr-only">{user.username}</span>
       <form action="/auth/logout" method="post">
         <button type="submit" className={ghostButtonClass}>
           로그아웃

@@ -20,9 +20,10 @@ Airbnb 로고, 아이콘, 일러스트, 상표는 사용하지 않습니다. 스
 
 | 토큰 | 값 | 용도 |
 |---|---|---|
-| `--color-primary` | `#FF385C` | 주요 버튼, 활성 상태, 강조 아이콘 |
+| `--color-primary` | `#FF385C` | 로고, 활성 상태, 강조 아이콘, 진행률 막대 (흰 글자 배경으로는 쓰지 않음) |
 | `--color-primary-hover` | `#E31C5F` | 주요 버튼 hover |
-| `--color-primary-active` | `#D70466` | 주요 버튼 pressed |
+| `--color-primary-active` | `#D70466` | 주요 버튼 배경, 흰 글자 배지 (흰 글자 대비 5.1:1) |
+| `--color-primary-pressed` | `#B0004F` | 주요 버튼 hover·pressed |
 | `--color-primary-soft` | `#FFF0F3` | 선택된 항목 배경, 배지 배경 |
 | `--gradient-primary` | `linear-gradient(90deg, #E61E4D 0%, #E31C5F 50%, #D70466 100%)` | 핵심 CTA 한 곳에만 (선택) |
 
@@ -43,7 +44,7 @@ Airbnb 로고, 아이콘, 일러스트, 상표는 사용하지 않습니다. 스
 
 | 토큰 | 값 | 용도 |
 |---|---|---|
-| `--color-success` | `#008A05` | 완료 표시, 성공 메시지 |
+| `--color-success` | `#007A05` | 완료 표시, 성공 메시지 (`#EBF7EC` 배경 위 5.0:1) |
 | `--color-warning` | `#C13515` | 마감 임박 |
 | `--color-error` | `#C13515` | 오류 메시지, 삭제 확인 |
 | `--color-error-soft` | `#FFF8F6` | 오류 배경 |
@@ -145,7 +146,7 @@ Airbnb 로고, 아이콘, 일러스트, 상표는 사용하지 않습니다. 스
 
 | 종류 | 스타일 |
 |---|---|
-| Primary | 배경 `--color-primary`(또는 `--gradient-primary`), 흰 글자, `body-strong`, 높이 48px, 좌우 패딩 24px, `--radius-sm` |
+| Primary | 배경 `--color-primary-active`, hover·pressed `--color-primary-pressed`, 흰 글자, `body-strong`, 높이 48px, 좌우 패딩 24px, `--radius-sm` |
 | Secondary | 배경 `#222222`, 흰 글자. hover 시 `#000000` |
 | Outline | 흰 배경, 1px `#222222` 테두리, 글자 `#222222`. hover 시 배경 `--color-surface-muted` |
 | Ghost / 텍스트 | 배경 없음, 밑줄 있는 `body-strong`. hover 시 배경 `--color-surface-muted`, `--radius-sm` |
@@ -190,7 +191,7 @@ Airbnb 로고, 아이콘, 일러스트, 상표는 사용하지 않습니다. 스
 
 - 높이 24px, `--radius-full`, `micro`
 - 기본: 흰 배경 + `--shadow-sm` ("오늘", "중요")
-- 강조: `--color-primary-soft` 배경 + `--color-primary` 글자
+- 강조: `--color-primary-soft` 배경 + `--color-primary-active` 글자
 
 ### 7.8 모달
 
@@ -222,7 +223,7 @@ Airbnb 로고, 아이콘, 일러스트, 상표는 사용하지 않습니다. 스
 ## 9. 접근성
 
 - 본문 대비 4.5:1 이상 (`#222222` on `#FFFFFF` = 15.9:1, `#6A6A6A` on `#FFFFFF` = 5.4:1)
-- 코랄 `#FF385C` 위 흰 글자는 3.9:1이므로 **16px 이상 굵은 글자(600+)** 에만 씁니다
+- 밝은 코랄 `#FF385C` 위 흰 글자는 약 3.5:1로 본문 기준(4.5:1)에 못 미칩니다. 흰 글자를 올리는 버튼·배지는 진한 코랄 `#D70466`(5.1:1)을 씁니다
 - 모든 인터랙션 요소에 `:focus-visible` 표시
 - 클릭 영역 최소 44×44px
 
@@ -236,6 +237,7 @@ Airbnb 로고, 아이콘, 일러스트, 상표는 사용하지 않습니다. 스
   --color-primary: #FF385C;
   --color-primary-hover: #E31C5F;
   --color-primary-active: #D70466;
+  --color-primary-pressed: #B0004F;
   --color-primary-soft: #FFF0F3;
   --gradient-primary: linear-gradient(90deg, #E61E4D 0%, #E31C5F 50%, #D70466 100%);
 
@@ -248,7 +250,7 @@ Airbnb 로고, 아이콘, 일러스트, 상표는 사용하지 않습니다. 스
   --color-surface: #FFFFFF;
   --color-surface-muted: #F7F7F7;
 
-  --color-success: #008A05;
+  --color-success: #007A05;
   --color-warning: #C13515;
   --color-error: #C13515;
   --color-error-soft: #FFF8F6;
