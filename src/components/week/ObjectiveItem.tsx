@@ -56,7 +56,7 @@ export function ObjectiveItem({ objective, goals, preferredYear }: Props) {
           <p className="mt-0.5 text-xs text-muted">
             {objective.goal ? (
               <>
-                ↳ {objective.goal.year}년 목표: <span className="text-muted">{objective.goal.title}</span>
+                ↳ {objective.goal.year}년 목표: <span className="font-medium text-ink">{objective.goal.title}</span>
               </>
             ) : (
               "1년 목표와 연결되지 않음"

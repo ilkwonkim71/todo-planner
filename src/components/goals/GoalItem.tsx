@@ -75,7 +75,7 @@ export function GoalItem({ goal, progress, related, threeYearGoals }: Props) {
               {goal.description}
             </p>
           ) : (
-            <p className="mt-1 text-sm text-faint">설명 없음</p>
+            <p className="mt-1 text-sm text-muted">설명 없음</p>
           )}
           {isThreeYear && (
             <p className="mt-1 text-xs text-muted">

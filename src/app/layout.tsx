@@ -22,12 +22,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="ko" className="h-full antialiased">
       <body className="flex min-h-full flex-col bg-surface text-ink">
         <header className="sticky top-0 z-20 border-b border-line-soft bg-surface/95 backdrop-blur">
-          <nav className="mx-auto flex h-20 max-w-5xl items-center gap-3 px-6 md:gap-8 md:px-10">
+          {/* 좁은 화면: 로고·사용자 메뉴 한 줄 + 메뉴 링크 한 줄. md 이상: 높이 80px 한 줄. */}
+          <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-2 px-6 pt-4 pb-2 md:h-20 md:flex-nowrap md:gap-8 md:px-10 md:py-0">
             <Link href="/" aria-label="할일 + 계획 홈" className="flex items-center gap-2 text-xl font-extrabold tracking-tight text-brand">
               <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-brand text-base text-white">
                 ✓
               </span>
-              <span className="hidden md:inline">할일 + 계획</span>
+              <span>할일 + 계획</span>
             </Link>
             <Suspense fallback={<NavLinksFallback items={NAV_ITEMS} />}>
               <NavLinks items={NAV_ITEMS} />

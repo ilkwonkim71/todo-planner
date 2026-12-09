@@ -83,7 +83,7 @@ async function Dashboard() {
                   {step.done ? "✓" : i + 1}
                 </span>
                 {step.done ? (
-                  <span className="text-faint line-through">
+                  <span className="text-muted line-through">
                     {step.label} <span className="sr-only">(완료)</span>
                   </span>
                 ) : (

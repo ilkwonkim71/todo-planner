@@ -205,7 +205,7 @@ function Column({ status, count, children }: { status: TaskStatus; count: number
         className={`flex min-h-24 flex-col gap-3 rounded-xl transition-colors duration-150 ${isOver ? "bg-line-soft outline-2 outline-dashed outline-line-strong" : ""}`}
       >
         {children}
-        {count === 0 && <p className="py-6 text-center text-xs text-faint">여기로 끌어 놓으세요</p>}
+        {count === 0 && <p className="py-6 text-center text-xs text-muted">여기로 끌어 놓으세요</p>}
       </div>
     </section>
   );
@@ -245,14 +245,14 @@ function CardBody({
     <article
       className={`flex cursor-grab flex-col gap-1 rounded-xl border bg-surface p-4 transition-shadow duration-200 hover:shadow-card-hover ${overdue ? "border-danger/40" : "border-line-soft"} ${dragging ? "rotate-2 cursor-grabbing shadow-float" : "shadow-card"}`}
     >
-      <p className={`font-medium break-words ${status === "done" ? "text-faint line-through" : "text-ink"}`}>
+      <p className={`font-medium break-words ${status === "done" ? "text-muted line-through" : "text-ink"}`}>
         {task.title}
       </p>
       <TaskChain task={task} />
       <div className="mt-1 flex flex-wrap items-center gap-2">
         <PriorityBadge priority={task.priority} />
         <DueLabel task={shown} today={today} />
-        {task.dayOfWeek !== null && <span className="text-xs text-faint">{DAY_LABELS[task.dayOfWeek]}요일</span>}
+        {task.dayOfWeek !== null && <span className="text-xs text-muted">{DAY_LABELS[task.dayOfWeek]}요일</span>}
       </div>
     </article>
   );

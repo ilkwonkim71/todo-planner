@@ -89,19 +89,22 @@
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 }
 
-body {
-  background: var(--surface);
-  color: var(--ink);
-  font-family: var(--font-sans);
-}
+/* base 레이어에 두어야 focus:outline-none 같은 유틸리티 클래스로 덮어쓸 수 있다. */
+@layer base {
+  body {
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
 
-:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
 
-::selection {
-  background: var(--brand-soft);
+  ::selection {
+    background: var(--brand-soft);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

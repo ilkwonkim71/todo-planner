@@ -64,7 +64,7 @@ export function TaskItem({ task, objectives, today }: Props) {
           <div className="flex min-w-0 flex-col gap-0.5">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <p
-                className={`font-medium break-words ${task.status === "done" ? "text-faint line-through" : "text-ink"}`}
+                className={`font-medium break-words ${task.status === "done" ? "text-muted line-through" : "text-ink"}`}
               >
                 {task.title}
               </p>
